@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Plus, Disc3, Youtube, Film, SlidersHorizontal, Clock } from 'lucide-react';
+import { Plus, Disc3, Youtube, Film, SlidersHorizontal, Clock, ArrowUpRight, Music2 } from 'lucide-react';
 import { supabaseServer } from '@/lib/supabase/server';
 import { signMany } from '@/lib/signed';
 import { BeatCard } from '@/components/BeatCard';
@@ -38,10 +38,28 @@ export default async function Dashboard() {
     <>
       <BeatsWatcher beats={busy.map((b) => ({ id: b.id, yt: b.yt_status, tt: b.tt_status }))} />
       <PageTitle
-        title="Панель управления"
-        subtitle="Весь выпуск бита — от файла до TikTok-видео — в одном месте"
-        action={<Link href="/upload" className="btn-primary"><Plus className="h-4 w-4" /> Загрузить новый бит</Link>}
+        title="Твоя студия BeatFlow"
+        subtitle="Загружай биты, оформляй релизы и следи за публикациями."
       />
+
+      <section className="card relative mb-8 overflow-hidden p-6 sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-accent/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-28 right-1/4 h-64 w-64 rounded-full bg-blue-500/10 blur-3xl" />
+        <div className="relative z-10 max-w-2xl">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[10px] uppercase tracking-[0.2em] text-zinc-400">
+            <Music2 className="h-3.5 w-3.5 text-accent-soft" /> Your music workspace
+          </div>
+          <h2 className="text-2xl font-semibold leading-tight text-white sm:text-4xl">
+            От первого бита до готового релиза.
+          </h2>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-zinc-400">
+            Всё необходимое для твоей музыки — загрузка, обложки, пресеты, YouTube и TikTok — в одном простом интерфейсе.
+          </p>
+          <Link href="/upload" className="btn-primary mt-6">
+            <Plus className="h-4 w-4" /> Загрузить новый бит <ArrowUpRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </section>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map((s, i) => (
@@ -85,10 +103,10 @@ export default async function Dashboard() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {covers[b.cover_path] && <img src={covers[b.cover_path]} alt="" className="h-12 w-12 rounded-lg object-cover" />}
                   <div className="min-w-0 flex-1">
-                    <Link href={`/releases/${b.id}`} className="block truncate text-sm font-medium text-white hover:text-accent-soft">{b.title}</Link>
+                    <Link href={\`/releases/\${b.id}\`} className="block truncate text-sm font-medium text-white hover:text-accent-soft">{b.title}</Link>
                     <div className="text-xs text-zinc-500">{formatDate(b.tt_created_at, true)}</div>
                   </div>
-                  <a href={`/api/beats/${b.id}/download?kind=tiktok`} className="btn-ghost px-3 py-1.5 text-xs">Скачать</a>
+                  <a href={\`/api/beats/\${b.id}/download?kind=tiktok\`} className="btn-ghost px-3 py-1.5 text-xs">Скачать</a>
                 </div>
               ))}
             </div>
@@ -107,12 +125,11 @@ export default async function Dashboard() {
               {presets.map((p) => (
                 <div key={p.id} className="flex items-center gap-3 p-3">
                   {p.cover_path && covers[p.cover_path]
-                    // eslint-disable-next-line @next/next/no-img-element
                     ? <img src={covers[p.cover_path]} alt="" className="h-12 w-12 rounded-lg object-cover" />
-                    : <div className="grid h-12 w-12 place-items-center rounded-lg bg-surface2 text-zinc-600"><SlidersHorizontal className="h-5 w-5" /></div>}
-                  <div className="min-w-0">
+                    : <div className="grid h-12 w-12 place-items-center rounded-lg bg-surface2"><Disc3 className="h-5 w-5 text-zinc-500" /></div>}
+                  <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium text-white">{p.name}</div>
-                    <div className="truncate text-xs text-zinc-500">{p.tags.slice(0, 4).join(', ') || 'без тегов'}</div>
+                    <div className="text-xs text-zinc-500">{p.genre || 'Без жанра'} · {formatDate(p.updated_at, true)}</div>
                   </div>
                 </div>
               ))}
@@ -122,15 +139,20 @@ export default async function Dashboard() {
       </div>
 
       <section className="mt-10">
-        <h2 className="mb-3 text-lg font-semibold text-white">Последние действия</h2>
+        <div className="mb-3 flex items-center gap-2">
+          <Clock className="h-4 w-4 text-zinc-500" />
+          <h2 className="text-lg font-semibold text-white">Последние действия</h2>
+        </div>
         {history.length === 0 ? (
-          <div className="card p-6 text-sm text-zinc-400">История пуста.</div>
+          <div className="card p-6 text-sm text-zinc-400">История появится после первых действий с битами.</div>
         ) : (
           <div className="card divide-y divide-line">
             {history.map((h) => (
-              <div key={h.id} className="flex items-start gap-3 p-3 text-sm">
-                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
-                <div className="min-w-0 flex-1 text-zinc-200">{h.message}</div>
+              <div key={h.id} className="flex items-center justify-between gap-3 p-3">
+                <div className="min-w-0">
+                  <div className="truncate text-sm text-zinc-200">{h.action}</div>
+                  <div className="text-xs text-zinc-500">{h.entity_title || h.entity_type}</div>
+                </div>
                 <div className="shrink-0 text-xs text-zinc-500">{formatDate(h.created_at, true)}</div>
               </div>
             ))}
