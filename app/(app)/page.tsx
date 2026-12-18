@@ -83,13 +83,13 @@ export default async function Dashboard() {
             hint="Загрузите первый бит — название, обложку и описание можно подставить из пресета."
             action={<Link href="/upload" className="btn-primary">Загрузить бит</Link>} />
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
             {beats.map((b, i) => <BeatCard key={b.id} beat={b} coverUrl={covers[b.cover_path]} index={i} />)}
           </div>
         )}
       </section>
 
-      <div className="mt-10 grid gap-6 lg:grid-cols-2">
+      <div className="mt-10 grid min-w-0 gap-6 lg:grid-cols-2">
         <section>
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-lg font-semibold text-white">Готовые TikTok-видео</h2>
@@ -97,16 +97,16 @@ export default async function Dashboard() {
           {ready.length === 0 ? (
             <div className="card p-6 text-sm text-zinc-400">Видео появятся здесь после рендера — он запускается автоматически при загрузке бита.</div>
           ) : (
-            <div className="card divide-y divide-line">
+            <div className="card w-full min-w-0 divide-y divide-line overflow-hidden">
               {ready.map((b) => (
-                <div key={b.id} className="flex items-center gap-3 p-3">
+                <div key={b.id} className="flex min-w-0 items-center gap-3 p-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {covers[b.cover_path] && <img src={covers[b.cover_path]} alt="" className="h-12 w-12 rounded-lg object-cover" />}
                   <div className="min-w-0 flex-1">
                     <Link href={`/releases/${b.id}`} className="block truncate text-sm font-medium text-white hover:text-accent-soft">{b.title}</Link>
                     <div className="text-xs text-zinc-500">{formatDate(b.tt_created_at, true)}</div>
                   </div>
-                  <a href={`/api/beats/${b.id}/download?kind=tiktok`} className="btn-ghost px-3 py-1.5 text-xs">Скачать</a>
+                  <a href={`/api/beats/${b.id}/download?kind=tiktok`} className="btn-ghost shrink-0 whitespace-nowrap px-3 py-1.5 text-xs">Скачать</a>
                 </div>
               ))}
             </div>
@@ -121,9 +121,9 @@ export default async function Dashboard() {
           {presets.length === 0 ? (
             <div className="card p-6 text-sm text-zinc-400">Пресетов пока нет. Сохраните оформление при загрузке бита или создайте пресет в разделе «Пресеты».</div>
           ) : (
-            <div className="card divide-y divide-line">
+            <div className="card w-full min-w-0 divide-y divide-line overflow-hidden">
               {presets.map((p) => (
-                <div key={p.id} className="flex items-center gap-3 p-3">
+                <div key={p.id} className="flex min-w-0 items-center gap-3 p-3">
                   {p.cover_path && covers[p.cover_path]
                     ? <img src={covers[p.cover_path]} alt="" className="h-12 w-12 rounded-lg object-cover" />
                     : <div className="grid h-12 w-12 place-items-center rounded-lg bg-surface2"><Disc3 className="h-5 w-5 text-zinc-500" /></div>}
@@ -146,7 +146,7 @@ export default async function Dashboard() {
         {history.length === 0 ? (
           <div className="card p-6 text-sm text-zinc-400">История появится после первых действий с битами.</div>
         ) : (
-          <div className="card divide-y divide-line">
+          <div className="card w-full min-w-0 divide-y divide-line overflow-hidden">
             {history.map((h) => (
               <div key={h.id} className="flex items-center justify-between gap-3 p-3">
                 <div className="min-w-0">
