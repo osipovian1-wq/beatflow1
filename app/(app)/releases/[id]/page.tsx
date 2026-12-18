@@ -38,7 +38,7 @@ export default async function ReleasePage({ params, searchParams }: { params: Pr
       <Link href="/releases" className="mb-4 inline-flex items-center gap-1.5 text-sm text-zinc-400 hover:text-white"><ArrowLeft className="h-4 w-4" /> Все релизы</Link>
 
       {isNew && <div className="mb-4"><Alert tone="green">{tt === '0' ? 'Бит сохранён без TikTok-видео. Если захотите, откройте блок TikTok ниже и запустите рендер вручную.' : 'Бит сохранён. TikTok-видео создаётся автоматически — страница обновится, когда оно будет готово.'}</Alert></div>}
-      {(!beat.audio_path || beat.audio_size <= 0) && <div className="mb-4"><Alert tone="amber">Исходный аудиофайл автоматически удалён после срока хранения (180 дней). Карточка релиза и обложка сохранены, но исходник больше нельзя скачать, а TikTok-видео или YouTube-материалы — подготовить повторно.</Alert></div>}
+      {(!beat.audio_path || beat.audio_size <= 0) && <div className="mb-4"><Alert tone="amber">{beat.tt_error?.includes('после скачивания') ? 'Исходный бит и TikTok-видео автоматически очищены после скачивания TikTok-видео и публикации на YouTube. Карточка релиза, обложка и ссылка на YouTube сохранены.' : 'Исходный аудиофайл автоматически удалён после срока хранения (180 дней). Карточка релиза и обложка сохранены, но исходник больше нельзя скачать, а TikTok-видео или YouTube-материалы — подготовить повторно.'}</Alert></div>}
 
       <div className="card mb-6 flex flex-col gap-4 p-4 sm:flex-row sm:p-5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
