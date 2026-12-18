@@ -88,7 +88,7 @@ export function buildTikTokArgs(i: BuildArgsInput): BuiltCommand {
   if (s.effect !== 'none') {
     let z: string;
     let x = `iw/2-(iw/zoom/2)`;
-    let y = `ih/2-(ih/zoom/2)`;
+    const y = `ih/2-(ih/zoom/2)`;
     if (s.effect === 'zoom_in') z = `1+0.16*on/${frames}`;
     else if (s.effect === 'zoom_out') z = `1.16-0.16*on/${frames}`;
     else {
