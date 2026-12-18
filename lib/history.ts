@@ -13,6 +13,7 @@ export type HistoryEvent =
   | 'youtube_manual_prepared'
   | 'tiktok_started'
   | 'tiktok_ready'
+  | 'tiktok_downloaded'
   | 'tiktok_error'
   | 'tiktok_auto_cleaned'
   | 'beat_audio_auto_cleaned'
