@@ -12,7 +12,7 @@ export async function renderYouTubeVideo(
   const H = 1080;
   const filter = [
     `[0:v]split=2[b][f]`,
-    `[b]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},boxblur=40:6,eq=brightness=-0.10[bg]`,
+    `[b]scale=${W / 2}:${H / 2}:force_original_aspect_ratio=increase,crop=${W / 2}:${H / 2},boxblur=20:2,eq=brightness=-0.10,scale=${W}:${H}[bg]`,
     `[f]scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=lanczos[fg]`,
     `[bg][fg]overlay=(W-w)/2:(H-h)/2:format=auto,setsar=1,format=yuv420p[v]`,
   ].join(';');
