@@ -75,13 +75,19 @@ export function buildTikTokArgs(i: BuildArgsInput): BuiltCommand {
   const duration = pad ? TIKTOK_SECONDS : Math.min(TIKTOK_SECONDS, i.audioDuration);
   const frames = Math.max(1, Math.round(duration * fps));
 
-  // 1) Подготовка кадра: размытый фон «cover» + оригинал целиком по центру (ничего не обрезается).
-  const chain: string[] = [
-    `[0:v]split=2[bgsrc][fgsrc]`,
-    `[bgsrc]scale=${W / 2}:${H / 2}:force_original_aspect_ratio=increase,crop=${W / 2}:${H / 2},boxblur=24:2,eq=brightness=-0.10:saturation=1.15,scale=${W}:${H}[bg]`,
-    `[fgsrc]scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=lanczos[fg]`,
-    `[bg][fg]overlay=(W-w)/2:(H-h)/2:format=auto,setsar=1[base]`,
-  ];
+  // 1) Подготовка кадра. stretch деформирует исходник, заполняя весь 9:16 кадр;
+  // blur сохраняет пропорции исходника и заполняет свободное место размытым фоном.
+  const chain: string[] = [];
+  if (s.fitMode === 'stretch') {
+    chain.push(`[0:v]scale=${W}:${H}:flags=lanczos,setsar=1[base]`);
+  } else {
+    chain.push(
+      `[0:v]split=2[bgsrc][fgsrc]`,
+      `[bgsrc]scale=${W / 2}:${H / 2}:force_original_aspect_ratio=increase,crop=${W / 2}:${H / 2},boxblur=24:2,eq=brightness=-0.10:saturation=1.15,scale=${W}:${H}[bg]`,
+      `[fgsrc]scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=lanczos[fg]`,
+      `[bg][fg]overlay=(W-w)/2:(H-h)/2:format=auto,setsar=1[base]`,
+    );
+  }
 
   // 2) Лёгкий визуальный эффект (zoompan на увеличенном кадре, чтобы не было дрожания).
   let last = 'base';
