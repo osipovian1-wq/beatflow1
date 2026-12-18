@@ -57,13 +57,13 @@ export function TikTokPanel({ beat, videoUrl }: { beat: Beat; videoUrl: string |
       {beat.tt_status === 'error' && (
         <Alert><div className="font-medium">Не удалось создать видео</div><div className="mt-1">{beat.tt_error}</div></Alert>
       )}
-      {beat.tt_status === 'idle' && beat.tt_error?.toLowerCase().includes('удалено автоматически') && (
+      {beat.tt_status === 'idle' && beat.tt_error?.toLowerCase().includes('автоматически') && (
         <Alert tone="blue">
-          <div className="font-medium">Старое TikTok-видео очищено</div>
+          <div className="font-medium">Файлы очищены автоматически</div>
           <div className="mt-1">{beat.tt_error} Исходный бит и обложка сохранены.</div>
         </Alert>
       )}
-      {(!beat.audio_path || beat.audio_size <= 0) && <div className="mt-3"><Alert tone="amber"><div className="font-medium">Исходный аудиофайл очищен</div><div className="mt-1">Файл автоматически удалён по сроку хранения для экономии места. Карточка релиза и обложка сохранены, но скачать исходник или создать новое TikTok-видео уже нельзя.</div></Alert></div>}
+      {(!beat.audio_path || beat.audio_size <= 0) && <div className="mt-3"><Alert tone="amber"><div className="font-medium">Исходный аудиофайл очищен</div><div className="mt-1">{beat.tt_error?.includes('после скачивания') ? 'Файл удалён после скачивания TikTok-видео и публикации на YouTube. Карточка релиза, обложка и ссылка на YouTube сохранены.' : 'Файл автоматически удалён по сроку хранения для экономии места. Карточка релиза и обложка сохранены, но скачать исходник или создать новое TikTok-видео уже нельзя.'}</div></Alert></div>}
       {error && <div className="mt-3"><Alert>{error}</Alert></div>}
 
       <div className="mt-4 grid gap-5 sm:grid-cols-[220px_1fr]">
