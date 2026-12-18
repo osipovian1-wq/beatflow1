@@ -1,7 +1,7 @@
 import { NextResponse, after } from 'next/server';
 import { currentUser } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { freeTierConfig, maybeRunFreeTierCleanup } from '@/lib/free-tier';
+import { freeTierConfig, isAutoCleanupEnabled, isStorageAdmin, maybeRunFreeTierCleanup } from '@/lib/free-tier';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -65,6 +65,10 @@ export async function GET() {
     const usedBytes = usage.reduce((sum, bucket) => sum + bucket.bytes, 0);
     const objectCount = usage.reduce((sum, bucket) => sum + bucket.objects, 0);
     const cfg = freeTierConfig();
+    const [autoCleanupEnabled, isAdmin] = await Promise.all([
+      isAutoCleanupEnabled(),
+      isStorageAdmin(user.id),
+    ]);
 
     after(() => maybeRunFreeTierCleanup('storage_usage'));
 
@@ -76,7 +80,8 @@ export async function GET() {
       percent: (usedBytes / STORAGE_QUOTA_BYTES) * 100,
       objectCount,
       buckets: usage,
-      autoCleanupEnabled: cfg.enabled,
+      autoCleanupEnabled,
+      isAdmin,
       retention: {
         tiktokRetentionDays: cfg.tiktokRetentionDays,
         beatAudioRetentionDays: cfg.beatAudioRetentionDays,
@@ -87,5 +92,26 @@ export async function GET() {
   } catch (error) {
     console.error('[storage-usage]', (error as Error).message);
     return NextResponse.json({ error: 'Не удалось получить данные хранилища. ' + (error as Error).message }, { status: 500 });
+  }
+}
+
+export async function PATCH(req: Request) {
+  const user = await currentUser();
+  if (!user) return NextResponse.json({ error: 'Требуется вход' }, { status: 401 });
+  if (!(await isStorageAdmin(user.id))) {
+    return NextResponse.json({ error: 'Изменять глобальные настройки может только администратор.' }, { status: 403 });
+  }
+
+  const body = await req.json().catch(() => null) as { autoCleanupEnabled?: unknown } | null;
+  if (!body || typeof body.autoCleanupEnabled !== 'boolean') {
+    return NextResponse.json({ error: 'Ожидается значение autoCleanupEnabled: true или false.' }, { status: 400 });
+  }
+
+  try {
+    const { setAutoCleanupEnabled } = await import('@/lib/free-tier');
+    await setAutoCleanupEnabled(body.autoCleanupEnabled);
+    return NextResponse.json({ ok: true, autoCleanupEnabled: body.autoCleanupEnabled });
+  } catch (error) {
+    return NextResponse.json({ error: 'Не удалось сохранить настройку: ' + (error as Error).message }, { status: 500 });
   }
 }
