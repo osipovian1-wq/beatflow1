@@ -103,10 +103,10 @@ export default async function Dashboard() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {covers[b.cover_path] && <img src={covers[b.cover_path]} alt="" className="h-12 w-12 rounded-lg object-cover" />}
                   <div className="min-w-0 flex-1">
-                    <Link href={\`/releases/\${b.id}\`} className="block truncate text-sm font-medium text-white hover:text-accent-soft">{b.title}</Link>
+                    <Link href={`/releases/${b.id}`} className="block truncate text-sm font-medium text-white hover:text-accent-soft">{b.title}</Link>
                     <div className="text-xs text-zinc-500">{formatDate(b.tt_created_at, true)}</div>
                   </div>
-                  <a href={\`/api/beats/\${b.id}/download?kind=tiktok\`} className="btn-ghost px-3 py-1.5 text-xs">Скачать</a>
+                  <a href={`/api/beats/${b.id}/download?kind=tiktok`} className="btn-ghost px-3 py-1.5 text-xs">Скачать</a>
                 </div>
               ))}
             </div>
