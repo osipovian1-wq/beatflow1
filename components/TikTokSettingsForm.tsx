@@ -33,6 +33,10 @@ export function TikTokSettingsForm({ value, onChange, audioDuration }: { value: 
             <Seg value={value.textAnimation} onChange={(v) => set('textAnimation', v)} options={[['none', 'Без анимации'], ['fade', 'Плавно'], ['slide_up', 'Снизу вверх']]} /></div>
         </>
       )}
+      <div><div className="label">Заполнение кадра 9:16</div>
+        <Seg value={value.fitMode} onChange={(v) => set('fitMode', v)} options={[['stretch', 'Растянуть на весь экран'], ['blur', 'Размытый фон']]} />
+        <p className="mt-2 text-xs text-zinc-500">Растянуть — как на твоём примере: изображение заполняет весь экран, пропорции меняются. Размытый фон сохраняет исходные пропорции.</p>
+      </div>
       <div><div className="label">Эффект изображения</div>
         <Seg value={value.effect} onChange={(v) => set('effect', v)} options={[['none', 'Нет'], ['zoom_in', 'Приближение'], ['zoom_out', 'Отдаление'], ['pan', 'Лёгкий сдвиг']]} /></div>
       <label className="flex items-center gap-2.5 text-sm text-zinc-200">
