@@ -2,6 +2,7 @@ import { NextResponse, after } from 'next/server';
 import { currentUser } from '@/lib/supabase/server';
 import { claimTikTok, runTikTokJob } from '@/lib/jobs';
 import { normalizeSettings } from '@/lib/tiktok-video';
+import { maybeRunFreeTierCleanup } from '@/lib/free-tier';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -18,6 +19,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!(await claimTikTok(id, user.id, settings))) {
     return NextResponse.json({ error: 'Видео уже создаётся или бит не найден. Подождите окончания рендера.' }, { status: 409 });
   }
-  after(() => runTikTokJob(id, user.id));
+  after(async () => {
+    await runTikTokJob(id, user.id);
+    await maybeRunFreeTierCleanup('tiktok_render');
+  });
   return NextResponse.json({ ok: true }, { status: 202 });
 }

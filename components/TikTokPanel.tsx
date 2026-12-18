@@ -50,6 +50,12 @@ export function TikTokPanel({ beat, videoUrl }: { beat: Beat; videoUrl: string |
       {beat.tt_status === 'error' && (
         <Alert><div className="font-medium">Не удалось создать видео</div><div className="mt-1">{beat.tt_error}</div></Alert>
       )}
+      {beat.tt_status === 'idle' && beat.tt_error?.toLowerCase().includes('удалено автоматически') && (
+        <Alert tone="blue">
+          <div className="font-medium">Старое TikTok-видео очищено</div>
+          <div className="mt-1">{beat.tt_error} Исходный бит и обложка сохранены.</div>
+        </Alert>
+      )}
       {error && <div className="mt-3"><Alert>{error}</Alert></div>}
 
       <div className="mt-4 grid gap-5 sm:grid-cols-[220px_1fr]">

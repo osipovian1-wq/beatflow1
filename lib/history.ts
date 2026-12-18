@@ -14,6 +14,7 @@ export type HistoryEvent =
   | 'tiktok_started'
   | 'tiktok_ready'
   | 'tiktok_error'
+  | 'tiktok_auto_cleaned'
   | 'youtube_connected'
   | 'youtube_disconnected';
 

@@ -12,9 +12,9 @@ import { Alert } from '@/components/ui';
 import { formatBytes, formatDate, formatDuration } from '@/lib/format';
 import { TT_BUSY, YT_BUSY, type Beat, type HistoryItem } from '@/lib/types';
 
-export default async function ReleasePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string }> }) {
+export default async function ReleasePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string; tt?: string }> }) {
   const { id } = await params;
-  const { new: isNew } = await searchParams;
+  const { new: isNew, tt } = await searchParams;
   const user = (await currentUser())!;
   const sb = await supabaseServer();
 
@@ -37,7 +37,7 @@ export default async function ReleasePage({ params, searchParams }: { params: Pr
       {busy && <BeatsWatcher beats={[{ id: beat.id, yt: beat.yt_status, tt: beat.tt_status }]} />}
       <Link href="/releases" className="mb-4 inline-flex items-center gap-1.5 text-sm text-zinc-400 hover:text-white"><ArrowLeft className="h-4 w-4" /> Все релизы</Link>
 
-      {isNew && <div className="mb-4"><Alert tone="green">Бит сохранён. TikTok-видео создаётся автоматически — страница обновится, когда оно будет готово.</Alert></div>}
+      {isNew && <div className="mb-4"><Alert tone="green">{tt === '0' ? 'Бит сохранён без TikTok-видео. Если захотите, откройте блок TikTok ниже и запустите рендер вручную.' : 'Бит сохранён. TikTok-видео создаётся автоматически — страница обновится, когда оно будет готово.'}</Alert></div>}
 
       <div className="card mb-6 flex flex-col gap-4 p-4 sm:flex-row sm:p-5">
         {/* eslint-disable-next-line @next/next/no-img-element */}

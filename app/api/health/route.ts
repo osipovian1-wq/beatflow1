@@ -1,8 +1,10 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
+import { maybeRunFreeTierCleanup } from '@/lib/free-tier';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
+  after(() => maybeRunFreeTierCleanup('healthcheck'));
   return NextResponse.json({
     ok: true,
     service: 'beatflow',

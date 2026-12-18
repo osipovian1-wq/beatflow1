@@ -9,6 +9,7 @@ import { createBeatSchema, safeFileName, sniffAudio, sniffImage } from '@/lib/va
 import { logEvent } from '@/lib/history';
 import { claimTikTok, runTikTokJob } from '@/lib/jobs';
 import { normalizeSettings, probe } from '@/lib/tiktok-video';
+import { maybeRunFreeTierCleanup } from '@/lib/free-tier';
 import { MAX_AUDIO_BYTES, MAX_IMAGE_BYTES } from '@/lib/types';
 
 export const runtime = 'nodejs';
@@ -121,11 +122,12 @@ export async function POST(req: Request) {
 
     await logEvent(uid, beatId, 'beat_uploaded', `Загружен файл «${d.audio.name}»`, { duration: info.duration, size: a.data.size });
     await logEvent(uid, beatId, 'beat_formatted', `Бит оформлен: «${d.title}»`);
+    after(() => maybeRunFreeTierCleanup('create_beat'));
 
     if (d.autoTikTok && (await claimTikTok(beatId, uid, settings))) {
       after(() => runTikTokJob(beatId, uid));
     }
-    return NextResponse.json({ id: beatId, duration: info.duration }, { status: 201 });
+    return NextResponse.json({ id: beatId, duration: info.duration, autoTikTok: d.autoTikTok }, { status: 201 });
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

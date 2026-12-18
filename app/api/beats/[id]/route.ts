@@ -5,6 +5,7 @@ import { beatMetaSchema } from '@/lib/validate';
 import { logEvent } from '@/lib/history';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import type { Beat } from '@/lib/types';
+import { maybeRunFreeTierCleanup } from '@/lib/free-tier';
 
 export const runtime = 'nodejs';
 
@@ -23,6 +24,7 @@ export async function GET(_req: Request, { params }: Ctx) {
     const { data: refreshed } = await sb.from('beats').select('*').eq('id', id).maybeSingle();
     if (refreshed) beat = refreshed as unknown as Beat;
   }
+  after(() => maybeRunFreeTierCleanup('beat_status'));
   if (beat.yt_status === 'processing') after(() => refreshYouTube(beat));
   return NextResponse.json({
     yt_status: beat.yt_status, yt_url: beat.yt_url, yt_error: beat.yt_error,

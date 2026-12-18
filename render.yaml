@@ -23,3 +23,13 @@ services:
         value: ffmpeg
       - key: FFPROBE_PATH
         value: ffprobe
+      - key: FREE_TIER_MODE
+        value: "true"
+      - key: TIKTOK_RETENTION_DAYS
+        value: "30"
+      - key: HISTORY_RETENTION_DAYS
+        value: "180"
+      - key: CLEANUP_INTERVAL_MINUTES
+        value: "360"
+      - key: CLEANUP_BATCH_SIZE
+        value: "25"
