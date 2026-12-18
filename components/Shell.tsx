@@ -44,7 +44,7 @@ export function Shell({ email, children }: { email: string; children: React.Reac
   const active = (href: string) => href === '/' ? path === '/' : path.startsWith(href);
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[248px_1fr]">
+    <div className="min-h-dvh w-full min-w-0 md:grid md:grid-cols-[248px_minmax(0,1fr)]">
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-bg/70 p-4 backdrop-blur-xl md:flex">
         <Link href="/" className="mb-8 flex items-center gap-3 px-2 pt-2">
           <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-accent to-indigo-500 shadow-glow">
@@ -84,8 +84,8 @@ export function Shell({ email, children }: { email: string; children: React.Reac
         </div>
       </aside>
 
-      <main className="min-w-0 px-4 pb-28 pt-5 sm:px-6 md:pb-10 lg:px-10 lg:pt-8">
-        <div className="mx-auto max-w-6xl">
+      <main className="w-full min-w-0 max-w-full overflow-x-hidden px-4 pb-28 pt-5 sm:px-6 md:pb-10 lg:px-10 lg:pt-8">
+        <div className="mx-auto w-full min-w-0 max-w-6xl">
           <header className="mb-6 flex items-center justify-between gap-3 border-b border-line/80 pb-4">
             <div>
               <div className="text-sm font-medium text-white">BeatFlow Studio</div>
