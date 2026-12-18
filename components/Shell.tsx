@@ -5,10 +5,11 @@ import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
   LayoutDashboard, Upload, Disc3, SlidersHorizontal, History, Settings,
-  LogOut, AudioWaveform, Snowflake,
+  LogOut, AudioWaveform, Snowflake, Trash2,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useSnow } from '@/components/BackgroundFX';
+import { StorageIndicator } from '@/components/StorageIndicator';
 
 const NAV = [
   { href: '/', label: 'Панель', mobileLabel: 'Главная', icon: LayoutDashboard },
@@ -16,6 +17,7 @@ const NAV = [
   { href: '/releases', label: 'Мои релизы', mobileLabel: 'Релизы', icon: Disc3 },
   { href: '/presets', label: 'Пресеты', mobileLabel: 'Пресеты', icon: SlidersHorizontal },
   { href: '/history', label: 'История', mobileLabel: 'История', icon: History },
+  { href: '/storage', label: 'Автоочистка', mobileLabel: 'Очистка', icon: Trash2 },
   { href: '/settings', label: 'Настройки', mobileLabel: 'Настройки', icon: Settings },
 ];
 
@@ -91,13 +93,16 @@ export function Shell({ email, children }: { email: string; children: React.Reac
               <div className="text-sm font-medium text-white">BeatFlow Studio</div>
               <div className="mt-0.5 text-xs text-zinc-500">Твоя музыка — в одном месте</div>
             </div>
-            <SnowToggle />
+            <div className="flex items-center gap-2">
+              <StorageIndicator />
+              <SnowToggle />
+            </div>
           </header>
           {children}
         </div>
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-line bg-bg/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-7 border-t border-line bg-bg/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         {NAV.map(({ href, mobileLabel, icon: Icon }) => (
           <Link key={href} href={href}
             className={clsx('flex flex-col items-center gap-1 py-2.5 text-[10px]', active(href) ? 'text-accent-soft' : 'text-zinc-500')}>
