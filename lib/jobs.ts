@@ -110,6 +110,7 @@ export async function claimTikTok(beatId: string, userId: string, settings: TikT
     .update({ tt_status: 'pending', tt_error: null, tt_settings: settings } as never)
     .eq('id', beatId)
     .eq('user_id', userId)
+    .neq('audio_path', '')
     .or(`tt_status.in.(idle,ready,error),and(tt_status.in.(pending,rendering),updated_at.lt.${minutesAgo(15)})`)
     .select('id');
   return (data?.length ?? 0) > 0;
