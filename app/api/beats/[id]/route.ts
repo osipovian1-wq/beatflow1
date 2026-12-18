@@ -1,6 +1,6 @@
 import { NextResponse, after } from 'next/server';
 import { currentUser, supabaseServer } from '@/lib/supabase/server';
-import { refreshYouTube } from '@/lib/jobs';
+import { refreshYouTube, recoverStaleJobs } from '@/lib/jobs';
 import { beatMetaSchema } from '@/lib/validate';
 import { logEvent } from '@/lib/history';
 import { supabaseAdmin } from '@/lib/supabase/admin';
@@ -18,7 +18,11 @@ export async function GET(_req: Request, { params }: Ctx) {
   const sb = await supabaseServer();
   const { data } = await sb.from('beats').select('*').eq('id', id).maybeSingle();
   if (!data) return NextResponse.json({ error: 'Не найдено' }, { status: 404 });
-  const beat = data as unknown as Beat;
+  let beat = data as unknown as Beat;
+  if (await recoverStaleJobs(beat)) {
+    const { data: refreshed } = await sb.from('beats').select('*').eq('id', id).maybeSingle();
+    if (refreshed) beat = refreshed as unknown as Beat;
+  }
   if (beat.yt_status === 'processing') after(() => refreshYouTube(beat));
   return NextResponse.json({
     yt_status: beat.yt_status, yt_url: beat.yt_url, yt_error: beat.yt_error,
