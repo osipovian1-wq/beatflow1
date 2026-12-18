@@ -1,7 +1,7 @@
 import { NextResponse, after } from 'next/server';
 import { currentUser } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { freeTierConfig, isAutoCleanupEnabled, isStorageAdmin, maybeRunFreeTierCleanup } from '@/lib/free-tier';
+import { freeTierConfig, isAutoCleanupEnabled, isStorageAdmin, maybeRunFreeTierCleanup, setAutoCleanupEnabled } from '@/lib/free-tier';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -109,6 +109,26 @@ export async function PATCH(req: Request) {
 
   try {
     const { setAutoCleanupEnabled } = await import('@/lib/free-tier');
+    await setAutoCleanupEnabled(body.autoCleanupEnabled);
+    return NextResponse.json({ ok: true, autoCleanupEnabled: body.autoCleanupEnabled });
+  } catch (error) {
+    return NextResponse.json({ error: 'Не удалось сохранить настройку: ' + (error as Error).message }, { status: 500 });
+  }
+}
+
+export async function PATCH(req: Request) {
+  const user = await currentUser();
+  if (!user) return NextResponse.json({ error: 'Требуется вход' }, { status: 401 });
+  if (!(await isStorageAdmin(user.id))) {
+    return NextResponse.json({ error: 'Изменять глобальные настройки может только администратор.' }, { status: 403 });
+  }
+
+  const body = await req.json().catch(() => null) as { autoCleanupEnabled?: unknown } | null;
+  if (!body || typeof body.autoCleanupEnabled !== 'boolean') {
+    return NextResponse.json({ error: 'Ожидается значение autoCleanupEnabled: true или false.' }, { status: 400 });
+  }
+
+  try {
     await setAutoCleanupEnabled(body.autoCleanupEnabled);
     return NextResponse.json({ ok: true, autoCleanupEnabled: body.autoCleanupEnabled });
   } catch (error) {
