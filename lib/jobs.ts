@@ -1,5 +1,8 @@
 import 'server-only';
 import { mkdtemp, rm, writeFile, readFile, stat } from 'node:fs/promises';
+import { createWriteStream } from 'node:fs';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { tmpdir } from 'node:os';
 import { join, extname } from 'node:path';
 import { supabaseAdmin } from '@/lib/supabase/admin';
@@ -69,9 +72,19 @@ export async function recoverStaleJobs(beat: Beat): Promise<boolean> {
 }
 
 async function download(bucket: string, path: string, dest: string) {
-  const { data, error } = await sb().storage.from(bucket).download(path);
-  if (error || !data) throw new Error(`Не удалось получить файл из хранилища (${bucket}): ${error?.message ?? 'пусто'}`);
-  await writeFile(dest, Buffer.from(await data.arrayBuffer()));
+  const storage = sb().storage.from(bucket);
+  const { data, error } = await storage.createSignedUrl(path, 60);
+  if (error || !data?.signedUrl) {
+    throw new Error(`Не удалось получить ссылку на файл из хранилища (${bucket}): ${error?.message ?? 'пусто'}`);
+  }
+  const response = await fetch(data.signedUrl);
+  if (!response.ok || !response.body) {
+    throw new Error(`Не удалось скачать файл из хранилища (${bucket}): HTTP ${response.status}`);
+  }
+  await pipeline(
+    Readable.fromWeb(response.body as import('node:stream/web').ReadableStream),
+    createWriteStream(dest),
+  );
 }
 
 async function loadBeat(beatId: string, userId: string): Promise<Beat> {
@@ -179,7 +192,7 @@ export async function claimYouTube(beatId: string, userId: string, confirmRepubl
   const conds = [
     'yt_status.in.(idle,error)',
     'and(yt_status.eq.pending,yt_method.eq.tunetotube_manual)',
-    `and(yt_status.in.(${busy}),yt_started_at.lt.${minutesAgo(30)})`,
+    `and(yt_status.in.(${busy}),updated_at.lt.${minutesAgo(30)})`,
   ];
   if (confirmRepublish) conds.push('yt_status.eq.published');
   const { data } = await sb()
