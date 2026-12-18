@@ -1,4 +1,3 @@
-import { Database } from 'lucide-react';
 import { PageTitle } from '@/components/ui';
 import { StorageManager } from '@/components/StorageManager';
 
