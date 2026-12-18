@@ -50,7 +50,8 @@ export async function isAutoCleanupEnabled(): Promise<boolean> {
     const { data, error } = await supabaseAdmin().from('app_settings')
       .select('value').eq('key', 'auto_cleanup_enabled').maybeSingle();
     if (error) throw new Error(error.message);
-    const enabled = data ? data.value === true : true;
+    const setting = data as unknown as { value: unknown } | null;
+    const enabled = setting ? setting.value === true : true;
     cleanupSettingsCache = { enabled, expiresAt: Date.now() + 15_000 };
     return enabled;
   } catch (error) {
