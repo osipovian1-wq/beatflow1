@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, extname } from 'node:path';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { logEvent } from '@/lib/history';
+import { cleanupAfterDistribution } from '@/lib/free-tier';
 import { composeDescription, youtubeTags } from '@/lib/beat-text';
 import {
   findFont, normalizeSettings, probe, renderTikTok, wrapTitle, type TikTokSettings,
@@ -286,6 +287,7 @@ export async function runYouTubeJob(beatId: string, userId: string, privacy: Pri
 async function markPublished(beatId: string, userId: string, url: string, videoId: string) {
   await update(beatId, { yt_status: 'published', yt_finished_at: new Date().toISOString(), yt_error: null });
   await logEvent(userId, beatId, 'youtube_published', 'Видео опубликовано на YouTube', { url, videoId });
+  await cleanupAfterDistribution(beatId, userId, 'youtube_api_published');
 }
 
 /** Для бита в статусе «Обработка»: спрашиваем YouTube, закончилась ли обработка. Вызывается при опросе статуса. */
