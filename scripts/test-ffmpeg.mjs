@@ -28,7 +28,8 @@ writeFileSync(textFile, wrapTitle('Тёмная ночь — dark trap beat 140 
 
 const cases = [
   { name: 'long-square', audio: longAudio, cover: squareCover, expect: 35, s: {} },
-  { name: 'long-wide-slide', audio: longAudio, cover: wideCover, expect: 35, s: { textAnimation: 'slide_up', textPosition: 'center', effect: 'pan' } },
+  { name: 'long-wide-slide', audio: longAudio, cover: wideCover, expect: 35, s: { fitMode: 'blur', textAnimation: 'slide_up', textPosition: 'center', effect: 'pan' } },
+  { name: 'long-wide-stretch', audio: longAudio, cover: wideCover, expect: 35, s: { fitMode: 'stretch', showText: false, effect: 'none' } },
   { name: 'short-native', audio: shortAudio, cover: squareCover, expect: 12, s: { effect: 'zoom_out' } },
   { name: 'short-padded', audio: shortAudio, cover: squareCover, expect: 35, s: { shortAudio: 'pad_silence', showText: false } },
 ];
