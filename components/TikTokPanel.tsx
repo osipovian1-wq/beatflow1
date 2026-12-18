@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Download, Film, Loader2, RefreshCw, Settings2 } from 'lucide-react';
-import { Alert, TtBadge } from '@/components/ui';
+import { Alert, Modal, TtBadge } from '@/components/ui';
 import { TikTokSettingsForm } from '@/components/TikTokSettingsForm';
 import { normalizeSettings } from '@/lib/tiktok-settings';
 import { TT_BUSY, type Beat } from '@/lib/types';
@@ -13,12 +13,19 @@ export function TikTokPanel({ beat, videoUrl }: { beat: Beat; videoUrl: string |
   const router = useRouter();
   const [settings, setSettings] = useState(normalizeSettings(beat.tt_settings));
   const [open, setOpen] = useState(false);
+  const [confirmRender, setConfirmRender] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const rendering = TT_BUSY.includes(beat.tt_status);
 
   async function rerender() {
     if (busy) return;
+    if (!beat.audio_path || beat.audio_size <= 0) {
+      setError('Исходный аудиофайл уже очищен по сроку хранения. Создать видео повторно нельзя.');
+      setConfirmRender(false);
+      return;
+    }
+    setConfirmRender(false);
     setBusy(true); setError(null);
     try {
       const r = await fetch(`/api/beats/${beat.id}/tiktok`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ settings }) });
@@ -56,6 +63,7 @@ export function TikTokPanel({ beat, videoUrl }: { beat: Beat; videoUrl: string |
           <div className="mt-1">{beat.tt_error} Исходный бит и обложка сохранены.</div>
         </Alert>
       )}
+      {(!beat.audio_path || beat.audio_size <= 0) && <div className="mt-3"><Alert tone="amber"><div className="font-medium">Исходный аудиофайл очищен</div><div className="mt-1">Файл автоматически удалён по сроку хранения для экономии места. Карточка релиза и обложка сохранены, но скачать исходник или создать новое TikTok-видео уже нельзя.</div></Alert></div>}
       {error && <div className="mt-3"><Alert>{error}</Alert></div>}
 
       <div className="mt-4 grid gap-5 sm:grid-cols-[220px_1fr]">
@@ -80,23 +88,35 @@ export function TikTokPanel({ beat, videoUrl }: { beat: Beat; videoUrl: string |
             {beat.tt_status === 'ready' && (
               <a className="btn-primary" href={`/api/beats/${beat.id}/download?kind=tiktok`}><Download className="h-4 w-4" /> Скачать видео</a>
             )}
-            <button className="btn-ghost" disabled={rendering || busy} onClick={rerender}>
+            <button className="btn-ghost" disabled={rendering || busy || !beat.audio_path || beat.audio_size <= 0} onClick={() => setConfirmRender(true)}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
               {beat.tt_status === 'idle' ? 'Создать видео' : 'Пересоздать видео'}
             </button>
-            <button className="btn-ghost" disabled={rendering} onClick={() => setOpen((o) => !o)}><Settings2 className="h-4 w-4" /> Настройки</button>
+            <button className="btn-ghost" disabled={rendering || !beat.audio_path || beat.audio_size <= 0} onClick={() => setOpen((o) => !o)}><Settings2 className="h-4 w-4" /> Настройки</button>
           </div>
 
           {open && (
             <div className="rounded-xl border border-line bg-surface2 p-4">
               <TikTokSettingsForm value={settings} onChange={setSettings} audioDuration={beat.audio_duration} />
-              <button className="btn-primary mt-4" disabled={busy} onClick={rerender}>
+              <button className="btn-primary mt-4" disabled={busy || !beat.audio_path || beat.audio_size <= 0} onClick={() => setConfirmRender(true)}>
                 {busy && <Loader2 className="h-4 w-4 animate-spin" />} Создать новую версию
               </button>
             </div>
           )}
         </div>
       </div>
+
+      <Modal open={confirmRender} onClose={() => setConfirmRender(false)} title="Создать TikTok-видео?">
+        <p className="text-sm leading-6 text-zinc-400">
+          Запустить рендер вертикального видео 9:16 для этого бита? Обработка начнётся только после подтверждения.
+        </p>
+        <div className="mt-5 flex justify-end gap-2">
+          <button className="btn-ghost" onClick={() => setConfirmRender(false)}>Нет, отмена</button>
+          <button className="btn-primary" disabled={busy} onClick={rerender}>
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />} Да, создать видео
+          </button>
+        </div>
+      </Modal>
     </section>
   );
 }

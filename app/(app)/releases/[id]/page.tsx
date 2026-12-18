@@ -38,6 +38,7 @@ export default async function ReleasePage({ params, searchParams }: { params: Pr
       <Link href="/releases" className="mb-4 inline-flex items-center gap-1.5 text-sm text-zinc-400 hover:text-white"><ArrowLeft className="h-4 w-4" /> Все релизы</Link>
 
       {isNew && <div className="mb-4"><Alert tone="green">{tt === '0' ? 'Бит сохранён без TikTok-видео. Если захотите, откройте блок TikTok ниже и запустите рендер вручную.' : 'Бит сохранён. TikTok-видео создаётся автоматически — страница обновится, когда оно будет готово.'}</Alert></div>}
+      {(!beat.audio_path || beat.audio_size <= 0) && <div className="mb-4"><Alert tone="amber">Исходный аудиофайл автоматически удалён после срока хранения (180 дней). Карточка релиза и обложка сохранены, но исходник больше нельзя скачать, а TikTok-видео или YouTube-материалы — подготовить повторно.</Alert></div>}
 
       <div className="card mb-6 flex flex-col gap-4 p-4 sm:flex-row sm:p-5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -50,7 +51,7 @@ export default async function ReleasePage({ params, searchParams }: { params: Pr
                 {[beat.bpm && `${beat.bpm} BPM`, beat.musical_key, beat.genre].filter(Boolean).join(' · ')}
               </div>
               <div className="mt-1 text-xs text-zinc-500">
-                Создан {formatDate(beat.created_at, true)} · {formatDuration(beat.audio_duration)} · {formatBytes(beat.audio_size)} · {beat.audio_name}
+                Создан {formatDate(beat.created_at, true)} · {formatDuration(beat.audio_duration)} · {beat.audio_path ? formatBytes(beat.audio_size) : 'исходный аудиофайл очищен'} · {beat.audio_name}
               </div>
             </div>
             <ReleaseEditor beat={beat} />
@@ -61,7 +62,7 @@ export default async function ReleasePage({ params, searchParams }: { params: Pr
               {beat.tags.map((t) => <span key={t} className="rounded-md bg-accent/15 px-2 py-0.5 text-xs text-accent-soft">{t}</span>)}
             </div>
           )}
-          {audios[beat.audio_path] && <audio className="mt-4 h-10 w-full" controls preload="none" src={audios[beat.audio_path]} />}
+          {beat.audio_path && audios[beat.audio_path] && <audio className="mt-4 h-10 w-full" controls preload="none" src={audios[beat.audio_path]} />}
         </div>
       </div>
 
@@ -88,7 +89,7 @@ export default async function ReleasePage({ params, searchParams }: { params: Pr
       </section>
 
       <div className="mt-6 flex flex-wrap gap-2 text-xs text-zinc-400">
-        <a className="btn-ghost px-3 py-1.5" href={`/api/beats/${beat.id}/download?kind=audio`}><Download className="h-3.5 w-3.5" /> Исходный аудиофайл</a>
+        {beat.audio_path && <a className="btn-ghost px-3 py-1.5" href={`/api/beats/${beat.id}/download?kind=audio`}><Download className="h-3.5 w-3.5" /> Исходный аудиофайл</a>}
         <a className="btn-ghost px-3 py-1.5" href={`/api/beats/${beat.id}/download?kind=cover`}><Download className="h-3.5 w-3.5" /> Обложка (JPEG)</a>
       </div>
     </>

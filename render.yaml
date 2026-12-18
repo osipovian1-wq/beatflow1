@@ -27,6 +27,8 @@ services:
         value: "true"
       - key: TIKTOK_RETENTION_DAYS
         value: "30"
+      - key: BEAT_AUDIO_RETENTION_DAYS
+        value: "180"
       - key: HISTORY_RETENTION_DAYS
         value: "180"
       - key: CLEANUP_INTERVAL_MINUTES
