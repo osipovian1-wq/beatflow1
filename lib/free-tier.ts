@@ -40,6 +40,45 @@ export const freeTierConfig = () => ({
   batchSize: intEnv('CLEANUP_BATCH_SIZE', 25),
 });
 
+
+let cleanupSettingsCache: { enabled: boolean; expiresAt: number } | null = null;
+
+export async function isAutoCleanupEnabled(): Promise<boolean> {
+  if (!freeTierConfig().enabled) return false;
+  if (cleanupSettingsCache && cleanupSettingsCache.expiresAt > Date.now()) return cleanupSettingsCache.enabled;
+  try {
+    const { data, error } = await supabaseAdmin().from('app_settings')
+      .select('value').eq('key', 'auto_cleanup_enabled').maybeSingle();
+    if (error) throw new Error(error.message);
+    const enabled = data ? data.value === true : true;
+    cleanupSettingsCache = { enabled, expiresAt: Date.now() + 15_000 };
+    return enabled;
+  } catch (error) {
+    console.warn('[free-tier-cleanup] settings lookup', (error as Error).message);
+    return true;
+  }
+}
+
+export async function setAutoCleanupEnabled(enabled: boolean) {
+  const { error } = await supabaseAdmin().from('app_settings').upsert({
+    key: 'auto_cleanup_enabled',
+    value: enabled,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) throw new Error(error.message);
+  cleanupSettingsCache = { enabled, expiresAt: Date.now() + 15_000 };
+}
+
+export async function isStorageAdmin(userId: string): Promise<boolean> {
+  const { data, error } = await supabaseAdmin().from('app_admins')
+    .select('user_id').eq('user_id', userId).maybeSingle();
+  if (error) {
+    console.warn('[storage-admin] lookup', error.message);
+    return false;
+  }
+  return Boolean(data);
+}
+
 let lastRunAt = 0;
 let running: Promise<void> | null = null;
 
@@ -54,17 +93,17 @@ function startCleanup(reason: string): Promise<void> {
 }
 
 /** Background cleanup is throttled; the health check invokes it at most every six hours. */
-export function maybeRunFreeTierCleanup(reason = 'scheduled') {
+export async function maybeRunFreeTierCleanup(reason = 'scheduled') {
   const cfg = freeTierConfig();
-  if (!cfg.enabled) return Promise.resolve();
-  if (running) {
-    return running.catch((error) => console.error('[free-tier-cleanup]', (error as Error).message));
-  }
-  if (Date.now() - lastRunAt < cfg.cleanupIntervalMinutes * 60_000) return Promise.resolve();
+  if (!cfg.enabled || !(await isAutoCleanupEnabled())) return;
+  if (running) return running;
+  if (Date.now() - lastRunAt < cfg.cleanupIntervalMinutes * 60_000) return;
 
-  return startCleanup(reason).catch((error) => {
-    console.error('[free-tier-cleanup]', (error as Error).message);
-  });
+  lastRunAt = Date.now();
+  running = cleanup(reason)
+    .catch((error) => console.error('[free-tier-cleanup]', (error as Error).message))
+    .finally(() => { lastRunAt = Date.now(); running = null; });
+  return running;
 }
 
 /** User-triggered run bypasses the six-hour throttle but still shares the global job lock. */
@@ -200,7 +239,7 @@ async function cleanup(reason: string) {
  * published. Version/path compare-and-set guards protect newer uploads/renders.
  */
 export async function cleanupAfterDistribution(beatId: string, userId: string, reason = 'distribution') {
-  if (!freeTierConfig().enabled) return;
+  if (!freeTierConfig().enabled || !(await isAutoCleanupEnabled())) return;
 
   try {
     const admin = supabaseAdmin();
