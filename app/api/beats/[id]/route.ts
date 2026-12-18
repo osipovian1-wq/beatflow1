@@ -70,7 +70,7 @@ export async function DELETE(_req: Request, { params }: Ctx) {
     return NextResponse.json({ error: 'Нельзя удалить бит, пока идёт обработка или публикация' }, { status: 409 });
   }
   const admin = supabaseAdmin();
-  await admin.storage.from('audio').remove([b.audio_path]);
+  if (b.audio_path) await admin.storage.from('audio').remove([b.audio_path]);
   await admin.storage.from('covers').remove([b.cover_path]);
   if (b.tt_video_path) await admin.storage.from('videos').remove([b.tt_video_path]);
   await admin.from('beats').delete().eq('id', id).eq('user_id', user.id);

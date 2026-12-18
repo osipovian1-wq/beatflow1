@@ -51,6 +51,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
 
   if (parsed.data.action === 'prepare') {
+    if (!beat.audio_path || beat.audio_size <= 0) {
+      return NextResponse.json({ error: 'Исходный аудиофайл очищен по сроку хранения. Загрузите бит заново, чтобы подготовить материалы.' }, { status: 410 });
+    }
     if (beat.yt_status === 'published') {
       return NextResponse.json({ error: 'Бит уже опубликован на YouTube.' }, { status: 409 });
     }

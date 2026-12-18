@@ -21,9 +21,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: 'Сначала подключите YouTube-аккаунт в разделе «Настройки».' }, { status: 412 });
   }
 
-  const { data: existing } = await supabaseAdmin().from('beats').select('yt_status').eq('id', id).eq('user_id', user.id).maybeSingle();
+  const { data: existing } = await supabaseAdmin().from('beats').select('yt_status,audio_path,audio_size').eq('id', id).eq('user_id', user.id).maybeSingle();
   if (!existing) return NextResponse.json({ error: 'Бит не найден' }, { status: 404 });
-  const st = (existing as { yt_status: string }).yt_status;
+  const beatSource = existing as { yt_status: string; audio_path: string; audio_size: number };
+  if (!beatSource.audio_path || beatSource.audio_size <= 0) {
+    return NextResponse.json({ error: 'Исходный аудиофайл очищен по сроку хранения. Загрузите бит заново, чтобы опубликовать его.' }, { status: 410 });
+  }
+  const st = beatSource.yt_status;
   if (st === 'published' && !parsed.data.confirmRepublish) {
     return NextResponse.json(
       { error: 'Этот бит уже опубликован. Повторная публикация создаст второе видео — подтвердите её явно.', code: 'already_published' },

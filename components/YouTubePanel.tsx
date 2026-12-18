@@ -101,6 +101,7 @@ export function YouTubePanel({ beat, connected, channelTitle }: { beat: Beat; co
         </Alert>
       )}
 
+      {(!beat.audio_path || beat.audio_size <= 0) && <div className="mt-3"><Alert tone="amber">Исходный аудиофайл автоматически удалён после 180 дней. Карточка и обложка сохранены, но повторно подготовить материалы или опубликовать этот бит уже нельзя.</Alert></div>}
       {error && <div className="mt-3"><Alert>{error}</Alert></div>}
 
       {!running && (
@@ -117,7 +118,7 @@ export function YouTubePanel({ beat, connected, channelTitle }: { beat: Beat; co
                     <option value="public">Открытое</option>
                     <option value="private">Закрытое</option>
                   </select>
-                  <button className="btn-primary" disabled={busy} onClick={() => (published ? setConfirm(true) : publish())}>
+                  <button className="btn-primary" disabled={busy || !beat.audio_path || beat.audio_size <= 0} onClick={() => (published ? setConfirm(true) : publish())}>
                     {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : beat.yt_status === 'error' ? <RefreshCw className="h-4 w-4" /> : <Youtube className="h-4 w-4" />}
                     {beat.yt_status === 'error' ? 'Повторить попытку' : published ? 'Опубликовать ещё раз' : 'Опубликовать на YouTube'}
                   </button>
@@ -140,10 +141,10 @@ export function YouTubePanel({ beat, connected, channelTitle }: { beat: Beat; co
                 вы загрузите их на сайте сервиса, а затем вставите сюда ссылку на готовое видео.
               </p>
               {!kit && !manualWaiting && (
-                <button className="btn-ghost" disabled={busy} onClick={() => tunetotube({ action: 'prepare' })}>Подготовить материалы для TuneToTube</button>
+                <button className="btn-ghost" disabled={busy || !beat.audio_path || beat.audio_size <= 0} onClick={() => tunetotube({ action: 'prepare' })}>Подготовить материалы для TuneToTube</button>
               )}
               {!kit && manualWaiting && (
-                <button className="btn-ghost" disabled={busy} onClick={() => tunetotube({ action: 'prepare' })}>Показать материалы ещё раз</button>
+                <button className="btn-ghost" disabled={busy || !beat.audio_path || beat.audio_size <= 0} onClick={() => tunetotube({ action: 'prepare' })}>Показать материалы ещё раз</button>
               )}
               {kit && (
                 <div className="space-y-4 rounded-xl border border-line bg-surface2 p-4">

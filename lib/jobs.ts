@@ -204,6 +204,7 @@ export async function claimYouTube(beatId: string, userId: string, confirmRepubl
     } as never)
     .eq('id', beatId)
     .eq('user_id', userId)
+    .neq('audio_path', '')
     .or(conds.join(','))
     .select('id');
   return (data?.length ?? 0) > 0;
