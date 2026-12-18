@@ -62,7 +62,9 @@ export async function isAutoCleanupEnabled(): Promise<boolean> {
 }
 
 export async function setAutoCleanupEnabled(enabled: boolean) {
-  const { error } = await supabaseAdmin().from('app_settings').upsert({
+  // app_settings is added by a migration and is not part of the checked-in generated DB types.
+  const admin = supabaseAdmin() as any;
+  const { error } = await admin.from('app_settings').upsert({
     key: 'auto_cleanup_enabled',
     value: enabled,
     updated_at: new Date().toISOString(),
