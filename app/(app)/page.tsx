@@ -150,8 +150,8 @@ export default async function Dashboard() {
             {history.map((h) => (
               <div key={h.id} className="flex items-center justify-between gap-3 p-3">
                 <div className="min-w-0">
-                  <div className="truncate text-sm text-zinc-200">{h.action}</div>
-                  <div className="text-xs text-zinc-500">{h.entity_title || h.entity_type}</div>
+                  <div className="truncate text-sm text-zinc-200">{h.message}</div>
+                  <div className="text-xs text-zinc-500">{h.event.replaceAll('_', ' ')}</div>
                 </div>
                 <div className="shrink-0 text-xs text-zinc-500">{formatDate(h.created_at, true)}</div>
               </div>
