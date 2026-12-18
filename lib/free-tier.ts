@@ -177,3 +177,133 @@ async function cleanup(reason: string) {
   const history = await admin.from('history').delete().lt('created_at', historyCutoff);
   if (history.error) console.warn('[free-tier-cleanup] history', history.error.message);
 }
+
+
+/**
+ * Clean the exact TikTok render and source audio only after both conditions
+ * are true: that render was fully downloaded by the owner, and YouTube is
+ * published. Version/path compare-and-set guards protect newer uploads/renders.
+ */
+export async function cleanupAfterDistribution(beatId: string, userId: string, reason = 'distribution') {
+  if (!freeTierConfig().enabled) return;
+
+  try {
+    const admin = supabaseAdmin();
+    const { data, error } = await admin.from('beats')
+      .select('id,user_id,title,audio_path,audio_size,tt_video_path,tt_status,tt_version,tt_created_at,yt_status')
+      .eq('id', beatId)
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) return;
+
+    const beat = data as unknown as {
+      id: string; user_id: string; title: string; audio_path: string; audio_size: number;
+      tt_video_path: string | null; tt_status: string; tt_version: number;
+      tt_created_at: string | null; yt_status: string;
+    };
+    if (beat.yt_status !== 'published') return;
+
+    const { data: downloads, error: downloadError } = await admin.from('history')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('beat_id', beatId)
+      .eq('event', 'tiktok_downloaded')
+      .contains('meta', { version: beat.tt_version })
+      .limit(1);
+    if (downloadError) throw new Error(downloadError.message);
+    if (!downloads?.length) return;
+
+    // Detach the exact render before deleting its storage object.
+    if (beat.tt_video_path) {
+      const videoPath = beat.tt_video_path;
+      const detached = await admin.from('beats').update({
+        tt_status: 'idle',
+        tt_video_path: null,
+        tt_created_at: null,
+        tt_error: 'TikTok-видео автоматически очищено после скачивания и публикации на YouTube.',
+        updated_at: new Date().toISOString(),
+      } as never)
+        .eq('id', beatId)
+        .eq('user_id', userId)
+        .eq('yt_status', 'published')
+        .eq('tt_version', beat.tt_version)
+        .eq('tt_video_path', videoPath)
+        .in('tt_status', ['ready', 'idle', 'error'])
+        .select('id');
+      if (detached.error) throw new Error(detached.error.message);
+      if (!detached.data?.length) return;
+
+      const removed = await admin.storage.from('videos').remove([videoPath]);
+      if (removed.error) {
+        await admin.from('beats').update({
+          tt_status: beat.tt_status,
+          tt_video_path: videoPath,
+          tt_created_at: beat.tt_created_at,
+          tt_error: 'Не удалось автоматически удалить TikTok-видео: ' + removed.error.message,
+          updated_at: new Date().toISOString(),
+        } as never)
+          .eq('id', beatId)
+          .eq('user_id', userId)
+          .eq('yt_status', 'published')
+          .eq('tt_version', beat.tt_version)
+          .eq('tt_status', 'idle')
+          .is('tt_video_path', null);
+        console.warn('[distribution-cleanup] video remove', videoPath, removed.error.message);
+        return;
+      }
+
+      await logEvent(
+        userId, beatId, 'tiktok_auto_cleaned',
+        'TikTok MP4 автоматически удалён после скачивания и публикации на YouTube',
+        { reason, version: beat.tt_version },
+      );
+    }
+
+    // A newly started TikTok render changes tt_status to pending/rendering,
+    // so the guarded update below will not detach audio used by that job.
+    if (!beat.audio_path) return;
+    const audioPath = beat.audio_path;
+    const audioDetached = await admin.from('beats').update({
+      audio_path: '',
+      audio_size: 0,
+      tt_error: 'Исходный бит и TikTok MP4 автоматически удалены после скачивания TikTok-видео и публикации на YouTube. Карточка релиза, обложка и ссылка на YouTube сохранены.',
+      updated_at: new Date().toISOString(),
+    } as never)
+      .eq('id', beatId)
+      .eq('user_id', userId)
+      .eq('yt_status', 'published')
+      .eq('tt_version', beat.tt_version)
+      .eq('audio_path', audioPath)
+      .in('tt_status', ['idle', 'ready', 'error'])
+      .select('id');
+    if (audioDetached.error) throw new Error(audioDetached.error.message);
+    if (!audioDetached.data?.length) return;
+
+    const audioRemoved = await admin.storage.from('audio').remove([audioPath]);
+    if (audioRemoved.error) {
+      await admin.from('beats').update({
+        audio_path: audioPath,
+        audio_size: beat.audio_size,
+        tt_error: 'Не удалось автоматически удалить исходный бит: ' + audioRemoved.error.message,
+        updated_at: new Date().toISOString(),
+      } as never)
+        .eq('id', beatId)
+        .eq('user_id', userId)
+        .eq('yt_status', 'published')
+        .eq('tt_version', beat.tt_version)
+        .eq('audio_path', '');
+      console.warn('[distribution-cleanup] audio remove', audioPath, audioRemoved.error.message);
+      return;
+    }
+
+    await logEvent(
+      userId, beatId, 'beat_audio_auto_cleaned',
+      'Исходный бит автоматически удалён после скачивания TikTok-видео и публикации на YouTube. Карточка релиза и обложка сохранены.',
+      { reason, version: beat.tt_version, bytes: beat.audio_size },
+    );
+  } catch (error) {
+    // Cleanup must never turn a successful YouTube publication into a failed job.
+    console.error('[distribution-cleanup]', (error as Error).message);
+  }
+}
