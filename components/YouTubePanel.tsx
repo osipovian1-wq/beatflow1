@@ -101,7 +101,7 @@ export function YouTubePanel({ beat, connected, channelTitle }: { beat: Beat; co
         </Alert>
       )}
 
-      {(!beat.audio_path || beat.audio_size <= 0) && <div className="mt-3"><Alert tone="amber">Исходный аудиофайл автоматически удалён после 180 дней. Карточка и обложка сохранены, но повторно подготовить материалы или опубликовать этот бит уже нельзя.</Alert></div>}
+      {(!beat.audio_path || beat.audio_size <= 0) && <div className="mt-3"><Alert tone="amber">{beat.tt_error?.includes('после скачивания') ? 'Исходный бит автоматически удалён после скачивания TikTok-видео и публикации на YouTube. Карточка, обложка и ссылка на YouTube сохранены.' : 'Исходный аудиофайл автоматически удалён после 180 дней. Карточка и обложка сохранены, но повторно подготовить материалы или опубликовать этот бит уже нельзя.'}</Alert></div>}
       {error && <div className="mt-3"><Alert>{error}</Alert></div>}
 
       {!running && (
