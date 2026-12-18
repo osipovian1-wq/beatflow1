@@ -1,0 +1,96 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Download, Film, Loader2, RefreshCw, Settings2 } from 'lucide-react';
+import { Alert, TtBadge } from '@/components/ui';
+import { TikTokSettingsForm } from '@/components/TikTokSettingsForm';
+import { normalizeSettings } from '@/lib/tiktok-settings';
+import { TT_BUSY, type Beat } from '@/lib/types';
+import { formatDate } from '@/lib/format';
+
+export function TikTokPanel({ beat, videoUrl }: { beat: Beat; videoUrl: string | null }) {
+  const router = useRouter();
+  const [settings, setSettings] = useState(normalizeSettings(beat.tt_settings));
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const rendering = TT_BUSY.includes(beat.tt_status);
+
+  async function rerender() {
+    if (busy) return;
+    setBusy(true); setError(null);
+    try {
+      const r = await fetch(`/api/beats/${beat.id}/tiktok`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ settings }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error ?? `Ошибка ${r.status}`);
+      setOpen(false);
+      router.refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="card p-4 sm:p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-white"><Film className="h-5 w-5 text-accent-soft" /> TikTok-видео</h2>
+        <TtBadge status={beat.tt_status} />
+      </div>
+
+      {rendering && (
+        <Alert tone="blue">
+          <div className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" />
+            {beat.tt_status === 'pending' ? 'Видео в очереди на рендер…' : 'FFmpeg собирает видео 1080×1920. Обычно это занимает 1–2 минуты.'}
+          </div>
+        </Alert>
+      )}
+      {beat.tt_status === 'error' && (
+        <Alert><div className="font-medium">Не удалось создать видео</div><div className="mt-1">{beat.tt_error}</div></Alert>
+      )}
+      {error && <div className="mt-3"><Alert>{error}</Alert></div>}
+
+      <div className="mt-4 grid gap-5 sm:grid-cols-[220px_1fr]">
+        <div className="mx-auto w-full max-w-[220px]">
+          <div className="aspect-[9/16] overflow-hidden rounded-2xl border border-line bg-black">
+            {videoUrl && beat.tt_status !== 'pending' && beat.tt_status !== 'rendering' ? (
+              <video key={videoUrl} src={videoUrl} controls playsInline preload="metadata" className="h-full w-full object-contain" />
+            ) : (
+              <div className="grid h-full place-items-center px-4 text-center text-xs text-zinc-500">
+                {rendering ? 'Идёт рендер…' : 'Предпросмотр появится после создания видео'}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div className="text-sm text-zinc-400">
+            1080×1920 · MP4 · 9:16 · до 35 секунд аудио
+            {beat.tt_created_at && <div className="mt-1 text-xs text-zinc-500">Версия {beat.tt_version} · {formatDate(beat.tt_created_at, true)}</div>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {beat.tt_status === 'ready' && (
+              <a className="btn-primary" href={`/api/beats/${beat.id}/download?kind=tiktok`}><Download className="h-4 w-4" /> Скачать видео</a>
+            )}
+            <button className="btn-ghost" disabled={rendering || busy} onClick={rerender}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+              {beat.tt_status === 'idle' ? 'Создать видео' : 'Пересоздать видео'}
+            </button>
+            <button className="btn-ghost" disabled={rendering} onClick={() => setOpen((o) => !o)}><Settings2 className="h-4 w-4" /> Настройки</button>
+          </div>
+
+          {open && (
+            <div className="rounded-xl border border-line bg-surface2 p-4">
+              <TikTokSettingsForm value={settings} onChange={setSettings} audioDuration={beat.audio_duration} />
+              <button className="btn-primary mt-4" disabled={busy} onClick={rerender}>
+                {busy && <Loader2 className="h-4 w-4 animate-spin" />} Создать новую версию
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

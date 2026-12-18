@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: beatflow
+    runtime: docker
+    plan: free # Для первого запуска. Для постоянной работы и тяжёлого FFmpeg-рендера потребуется платный compute.
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        value: https://dtdifehvwunpsjixytpa.supabase.co
+      - key: NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        value: sb_publishable_4T3TP_865UWs2GexB8m_QA_SXcvMndu
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: TOKEN_ENCRYPTION_KEY
+        generateValue: true
+      - key: FFMPEG_PATH
+        value: ffmpeg
+      - key: FFPROBE_PATH
+        value: ffprobe
