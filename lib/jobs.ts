@@ -23,12 +23,18 @@ async function withMediaJobLock<T>(beatId: string, work: () => Promise<T>): Prom
   const previous = mediaJobQueue;
   let release!: () => void;
   mediaJobQueue = new Promise<void>((resolve) => { release = resolve; });
-  const waitingHeartbeat = setInterval(() => { void update(beatId, {}); }, 30_000);
-  await previous;
-  clearInterval(waitingHeartbeat);
+  let heartbeatWrite: Promise<void> = Promise.resolve();
+  const heartbeat = setInterval(() => {
+    heartbeatWrite = heartbeatWrite.then(() => update(beatId, {})).catch((e) => {
+      console.warn('[jobs] heartbeat', (e as Error).message);
+    });
+  }, 30_000);
   try {
+    await previous;
     return await work();
   } finally {
+    clearInterval(heartbeat);
+    await heartbeatWrite;
     release();
   }
 }
@@ -191,6 +197,12 @@ export async function claimYouTube(beatId: string, userId: string, confirmRepubl
 
 export async function runYouTubeJob(beatId: string, userId: string, privacy: Privacy) {
   const dir = await mkdtemp(join(tmpdir(), 'bf-yt-'));
+  let heartbeatWrite: Promise<void> = Promise.resolve();
+  const heartbeat = setInterval(() => {
+    heartbeatWrite = heartbeatWrite.then(() => update(beatId, {})).catch((e) => {
+      console.warn('[youtube] heartbeat', (e as Error).message);
+    });
+  }, 30_000);
   try {
     const beat = await loadBeat(beatId, userId);
     await update(beatId, { yt_status: 'preparing' });
@@ -250,6 +262,8 @@ export async function runYouTubeJob(beatId: string, userId: string, privacy: Pri
     await update(beatId, { yt_status: 'error', yt_error: msg.slice(0, 600), yt_finished_at: new Date().toISOString() });
     await logEvent(userId, beatId, 'youtube_error', msg.slice(0, 300));
   } finally {
+    clearInterval(heartbeat);
+    await heartbeatWrite;
     await rm(dir, { recursive: true, force: true });
   }
 }
