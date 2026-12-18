@@ -6,12 +6,14 @@ export type TextAnimation = 'none' | 'fade' | 'slide_up';
 export type VideoEffect = 'none' | 'zoom_in' | 'zoom_out' | 'pan';
 /** native: видео = длина бита (если он короче 35 с). pad_silence: добить тишиной до 35 с — только по явному разрешению. */
 export type ShortAudioMode = 'native' | 'pad_silence';
+export type TikTokFitMode = 'stretch' | 'blur';
 
 export interface TikTokSettings {
   showText: boolean;
   textPosition: TextPosition;
   textAnimation: TextAnimation;
   effect: VideoEffect;
+  fitMode: TikTokFitMode;
   shortAudio: ShortAudioMode;
   fadeOut: boolean;
 }
@@ -21,6 +23,7 @@ export const DEFAULT_TIKTOK_SETTINGS: TikTokSettings = {
   textPosition: 'bottom',
   textAnimation: 'fade',
   effect: 'zoom_in',
+  fitMode: 'stretch',
   shortAudio: 'native',
   fadeOut: true,
 };
@@ -34,6 +37,7 @@ export function normalizeSettings(raw: unknown): TikTokSettings {
     textPosition: pick(r.textPosition, ['top', 'center', 'bottom'] as const, DEFAULT_TIKTOK_SETTINGS.textPosition),
     textAnimation: pick(r.textAnimation, ['none', 'fade', 'slide_up'] as const, DEFAULT_TIKTOK_SETTINGS.textAnimation),
     effect: pick(r.effect, ['none', 'zoom_in', 'zoom_out', 'pan'] as const, DEFAULT_TIKTOK_SETTINGS.effect),
+    fitMode: pick(r.fitMode, ['stretch', 'blur'] as const, DEFAULT_TIKTOK_SETTINGS.fitMode),
     shortAudio: pick(r.shortAudio, ['native', 'pad_silence'] as const, DEFAULT_TIKTOK_SETTINGS.shortAudio),
     fadeOut: typeof r.fadeOut === 'boolean' ? r.fadeOut : DEFAULT_TIKTOK_SETTINGS.fadeOut,
   };
