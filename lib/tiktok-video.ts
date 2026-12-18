@@ -89,14 +89,14 @@ export function buildTikTokArgs(i: BuildArgsInput): BuiltCommand {
     let z: string;
     let x = `iw/2-(iw/zoom/2)`;
     const y = `ih/2-(ih/zoom/2)`;
-    if (s.effect === 'zoom_in') z = `1+0.16*on/${frames}`;
-    else if (s.effect === 'zoom_out') z = `1.16-0.16*on/${frames}`;
+    if (s.effect === 'zoom_in') z = `1+0.10*on/${frames}`;
+    else if (s.effect === 'zoom_out') z = `1.10-0.10*on/${frames}`;
     else {
-      z = `1.12`;
+      z = `1.08`;
       x = `(iw-iw/zoom)*on/${frames}`;
     }
     chain.push(
-      `[${last}]scale=${W * 1.5}:${H * 1.5}:flags=bicubic,zoompan=z='${z}':x='${x}':y='${y}':d=1:s=${W}x${H}:fps=${fps}[fx]`,
+      `[${last}]scale=${W * 1.1}:${H * 1.1}:flags=bicubic,zoompan=z='${z}':x='${x}':y='${y}':d=1:s=${W}x${H}:fps=${fps}[fx]`,
     );
     last = 'fx';
   }
@@ -135,6 +135,8 @@ export function buildTikTokArgs(i: BuildArgsInput): BuiltCommand {
     '-y',
     '-hide_banner',
     '-loglevel', 'error',
+    '-filter_threads', '1',
+    '-filter_complex_threads', '1',
     '-progress', 'pipe:1',
     '-nostats',
     '-loop', '1',
@@ -147,8 +149,10 @@ export function buildTikTokArgs(i: BuildArgsInput): BuiltCommand {
     '-t', duration.toFixed(3),
     '-r', String(fps),
     '-c:v', 'libx264',
+    '-threads', '1',
+    '-x264-params', 'threads=1:lookahead_threads=1:sync-lookahead=0:rc-lookahead=10:ref=1:bframes=2',
     '-preset', 'veryfast',
-    '-crf', '18',
+    '-crf', '20',
     '-profile:v', 'high',
     '-pix_fmt', 'yuv420p',
     '-c:a', 'aac',
