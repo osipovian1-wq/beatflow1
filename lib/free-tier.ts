@@ -54,8 +54,9 @@ export async function isAutoCleanupEnabled(): Promise<boolean> {
     cleanupSettingsCache = { enabled, expiresAt: Date.now() + 15_000 };
     return enabled;
   } catch (error) {
+    // Fail closed: a temporary database issue must never override an explicit opt-out.
     console.warn('[free-tier-cleanup] settings lookup', (error as Error).message);
-    return true;
+    return false;
   }
 }
 
