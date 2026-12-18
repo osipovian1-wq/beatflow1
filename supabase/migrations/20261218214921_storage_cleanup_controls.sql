@@ -16,7 +16,5 @@ insert into public.app_settings (key, value)
 values ('auto_cleanup_enabled', 'true'::jsonb)
 on conflict (key) do nothing;
 
-insert into public.app_admins (user_id)
-select id from auth.users
-where lower(email) = lower('osipov.ian1@gmail.com')
-on conflict (user_id) do nothing;
+-- Add the first administrator separately in the Supabase SQL editor.
+-- Keep user identifiers out of source control.
