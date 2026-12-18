@@ -43,17 +43,39 @@ export const freeTierConfig = () => ({
 let lastRunAt = 0;
 let running: Promise<void> | null = null;
 
+function startCleanup(reason: string): Promise<void> {
+  if (running) return running;
+  const task = cleanup(reason).finally(() => {
+    lastRunAt = Date.now();
+    running = null;
+  });
+  running = task;
+  return task;
+}
+
+/** Background cleanup is throttled; the health check invokes it at most every six hours. */
 export function maybeRunFreeTierCleanup(reason = 'scheduled') {
   const cfg = freeTierConfig();
   if (!cfg.enabled) return Promise.resolve();
-  if (running) return running;
+  if (running) {
+    return running.catch((error) => console.error('[free-tier-cleanup]', (error as Error).message));
+  }
   if (Date.now() - lastRunAt < cfg.cleanupIntervalMinutes * 60_000) return Promise.resolve();
 
-  lastRunAt = Date.now();
-  running = cleanup(reason)
-    .catch((error) => console.error('[free-tier-cleanup]', (error as Error).message))
-    .finally(() => { lastRunAt = Date.now(); running = null; });
-  return running;
+  return startCleanup(reason).catch((error) => {
+    console.error('[free-tier-cleanup]', (error as Error).message);
+  });
+}
+
+/** User-triggered run bypasses the six-hour throttle but still shares the global job lock. */
+export async function runFreeTierCleanupNow(reason = 'manual') {
+  if (!freeTierConfig().enabled) return { enabled: false, alreadyRunning: false };
+  if (running) {
+    await running;
+    return { enabled: true, alreadyRunning: true };
+  }
+  await startCleanup(reason);
+  return { enabled: true, alreadyRunning: false };
 }
 
 async function cleanup(reason: string) {
@@ -63,7 +85,7 @@ async function cleanup(reason: string) {
   const audioCutoff = new Date(Date.now() - cfg.beatAudioRetentionDays * 86_400_000).toISOString();
   const historyCutoff = new Date(Date.now() - cfg.historyRetentionDays * 86_400_000).toISOString();
 
-  // Expire generated TikTok MP4s after 30 days. Source audio and covers stay untouched here.
+  // Expire generated TikTok MP4s after the configured retention period. Covers stay untouched.
   const { data: oldVideoRows, error: videoError } = await admin.from('beats')
     .select('id,user_id,title,tt_video_path,tt_version')
     .eq('tt_status', 'ready')
@@ -73,13 +95,11 @@ async function cleanup(reason: string) {
     .limit(cfg.batchSize);
   if (videoError) throw new Error(videoError.message);
 
-  // Supabase's generated table type may infer this query as never[]; the selected fields are explicit above.
   const oldVideos = (oldVideoRows ?? []) as unknown as OldTikTokVideo[];
   for (const beat of oldVideos) {
     const path = beat.tt_video_path;
     if (!path) continue;
 
-    // Detach first so a new render cannot race with deletion of the old MP4.
     const detached = await admin.from('beats').update({
       tt_status: 'idle',
       tt_video_path: null,
@@ -95,7 +115,6 @@ async function cleanup(reason: string) {
 
     const removed = await admin.storage.from('videos').remove([path]);
     if (removed.error) {
-      // Restore the pointer only if nobody has started a new render in the meantime.
       await admin.from('beats').update({
         tt_status: 'ready',
         tt_video_path: path,
@@ -115,8 +134,7 @@ async function cleanup(reason: string) {
     );
   }
 
-  // Remove source audio only after 180 days. Keep the release card and cover.
-  // Active TikTok/YouTube jobs are excluded, and claimTikTok/claimYouTube reject empty audio_path.
+  // Remove source audio only after the configured retention period. Keep the release card and cover.
   const { data: oldAudioRows, error: audioError } = await admin.from('beats')
     .select('id,user_id,title,audio_path,audio_size')
     .neq('audio_path', '')
@@ -154,7 +172,6 @@ async function cleanup(reason: string) {
 
     const removed = await admin.storage.from('audio').remove([path]);
     if (removed.error) {
-      // Restore the old path only if it is still empty; never overwrite a newer upload.
       await admin.from('beats').update({
         audio_path: path,
         audio_size: beat.audio_size,
@@ -173,11 +190,9 @@ async function cleanup(reason: string) {
     );
   }
 
-  // History is small metadata; expire old events after the configured retention period.
   const history = await admin.from('history').delete().lt('created_at', historyCutoff);
   if (history.error) console.warn('[free-tier-cleanup] history', history.error.message);
 }
-
 
 /**
  * Clean the exact TikTok render and source audio only after both conditions
@@ -214,7 +229,6 @@ export async function cleanupAfterDistribution(beatId: string, userId: string, r
     if (downloadError) throw new Error(downloadError.message);
     if (!downloads?.length) return;
 
-    // Detach the exact render before deleting its storage object.
     if (beat.tt_video_path) {
       const videoPath = beat.tt_video_path;
       const detached = await admin.from('beats').update({
@@ -260,8 +274,6 @@ export async function cleanupAfterDistribution(beatId: string, userId: string, r
       );
     }
 
-    // A newly started TikTok render changes tt_status to pending/rendering,
-    // so the guarded update below will not detach audio used by that job.
     if (!beat.audio_path) return;
     const audioPath = beat.audio_path;
     const audioDetached = await admin.from('beats').update({
@@ -299,11 +311,10 @@ export async function cleanupAfterDistribution(beatId: string, userId: string, r
 
     await logEvent(
       userId, beatId, 'beat_audio_auto_cleaned',
-      'Исходный бит автоматически удалён после скачивания TikTok-видео и публикации на YouTube. Карточка релиза и обложка сохранены.',
+      'Исходный бит автоматически удалён после скачивания TikTok-видео и публикации на YouTube. Карточка релиза, обложка и ссылка на YouTube сохранены.',
       { reason, version: beat.tt_version, bytes: beat.audio_size },
     );
   } catch (error) {
-    // Cleanup must never turn a successful YouTube publication into a failed job.
     console.error('[distribution-cleanup]', (error as Error).message);
   }
 }
