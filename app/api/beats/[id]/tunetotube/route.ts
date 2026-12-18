@@ -1,8 +1,9 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { z } from 'zod';
 import { currentUser, supabaseServer } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { logEvent } from '@/lib/history';
+import { cleanupAfterDistribution } from '@/lib/free-tier';
 import { composeDescription, youtubeTags } from '@/lib/beat-text';
 import type { Beat } from '@/lib/types';
 
@@ -41,7 +42,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!parsed.success) return NextResponse.json({ error: 'Неверные параметры' }, { status: 400 });
 
   const sb = await supabaseServer();
-  const { data } = await sb.from('beats').select('*').eq('id', id).maybeSingle();
+  const { data } = await sb.from('beats').select('*').eq('id', id).eq('user_id', user.id).maybeSingle();
   if (!data) return NextResponse.json({ error: 'Бит не найден' }, { status: 404 });
   const beat = data as unknown as Beat;
   const admin = supabaseAdmin();
@@ -85,5 +86,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     yt_error: null, yt_finished_at: new Date().toISOString(),
   } as never).eq('id', id).eq('user_id', user.id);
   await logEvent(user.id, id, 'youtube_published', 'Публикация через TuneToTube подтверждена пользователем (ссылка добавлена вручную)', { url, videoId });
+  after(() => cleanupAfterDistribution(id, user.id, 'tunetotube_manual_published'));
   return NextResponse.json({ ok: true, url });
 }
