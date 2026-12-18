@@ -39,6 +39,7 @@ export function UploadWizard({ userId, presets, presetCovers }: Props) {
   const [meta, setMeta] = useState<Meta>(EMPTY_META);
   const [presetId, setPresetId] = useState<string | null>(null);
   const [tiktok, setTiktok] = useState<TikTokSettings>(DEFAULT_TIKTOK_SETTINGS);
+  const [createTikTok, setCreateTikTok] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -151,6 +152,7 @@ export function UploadWizard({ userId, presets, presetCovers }: Props) {
 
   /* ───── Шаг 3: публикация данных и запуск обработки ───── */
   async function submit() {
+    if (createTikTok === null) { setError('Выберите, создавать ли TikTok-видео.'); setStep(2); return; }
     const v = validateDetails();
     if (v) { setError(v); setStep(1); return; }
     if (!audio || !cover) return;
@@ -174,7 +176,7 @@ export function UploadWizard({ userId, presets, presetCovers }: Props) {
         coverPath = cover.presetPath!;
       }
 
-      setBusy('Проверяем файлы и запускаем создание видео…');
+      setBusy(createTikTok ? 'Проверяем файлы и запускаем создание видео…' : 'Проверяем файлы и сохраняем релиз…');
       const res = await fetch('/api/beats', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -184,12 +186,12 @@ export function UploadWizard({ userId, presets, presetCovers }: Props) {
           audio: { path: audioPath, name: audio.name, size: audio.size },
           cover: { path: coverPath, from_preset: !cover.file },
           tiktok,
-          autoTikTok: true,
+          autoTikTok: createTikTok,
         }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error ?? `Ошибка сервера (${res.status})`);
-      router.push(`/releases/${json.id}?new=1`);
+      router.push(`/releases/${json.id}?new=1&tt=${createTikTok ? '1' : '0'}`);
     } catch (e) {
       // Не оставляем «осиротевшие» файлы после неудачи.
       await Promise.all(uploaded.map(([b, p]) => sb.storage.from(b).remove([p]).catch(() => null)));
@@ -323,17 +325,57 @@ export function UploadWizard({ userId, presets, presetCovers }: Props) {
                 <p className="mb-4 text-sm text-zinc-400">
                   1080×1920, MP4, до 35 секунд. Если бит короче, можно оставить исходную длину или добавить тишину до 35 секунд. Видео создаётся на сервере через FFmpeg.
                 </p>
-                <TikTokSettingsForm value={tiktok} onChange={setTiktok} audioDuration={duration} />
+
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => setCreateTikTok(true)}
+                    className={clsx(
+                      'rounded-2xl border p-4 text-left transition',
+                      createTikTok === true ? 'border-accent bg-accent/10 shadow-glow' : 'border-line hover:border-accent/60',
+                    )}
+                  >
+                    <div className="text-sm font-medium text-white">Да, создать TikTok-видео</div>
+                    <div className="mt-1 text-xs text-zinc-400">Видео начнёт рендериться сразу после сохранения релиза.</div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCreateTikTok(false)}
+                    className={clsx(
+                      'rounded-2xl border p-4 text-left transition',
+                      createTikTok === false ? 'border-accent bg-accent/10 shadow-glow' : 'border-line hover:border-accent/60',
+                    )}
+                  >
+                    <div className="text-sm font-medium text-white">Нет, пока не делать</div>
+                    <div className="mt-1 text-xs text-zinc-400">Сохранить релиз без видео. Его можно будет создать позже в карточке релиза.</div>
+                  </button>
+                </div>
+
+                {createTikTok === true ? (
+                  <div className="mt-4">
+                    <TikTokSettingsForm value={tiktok} onChange={setTiktok} audioDuration={duration} />
+                  </div>
+                ) : createTikTok === false ? (
+                  <div className="mt-4 rounded-xl border border-line bg-surface2 p-4 text-sm text-zinc-400">
+                    TikTok-видео не будет создано автоматически. После сохранения релиза вы сможете вернуться и запустить рендер вручную.
+                  </div>
+                ) : (
+                  <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm text-amber-200">
+                    Выберите один из вариантов выше, чтобы продолжить.
+                  </div>
+                )}
               </div>
 
               <Alert tone="blue">
-                После нажатия «Создать релиз» бит сохранится, а видео для TikTok начнёт рендериться. На следующей странице вы сможете
+                {createTikTok === null
+                  ? 'Сначала ответьте, создавать ли TikTok-видео.'
+                  : `После нажатия «Создать релиз» бит сохранится, а ${createTikTok ? 'рендер TikTok-видео запустится автоматически.' : 'TikTok-видео пока не будет создаваться.'}`} На следующей странице вы сможете
                 опубликовать бит на YouTube через API или подготовить материалы для TuneToTube.
               </Alert>
 
               <div className="flex justify-between">
                 <button className="btn-ghost" disabled={!!busy} onClick={() => setStep(1)}><ArrowLeft className="h-4 w-4" /> Назад</button>
-                <button className="btn-primary" disabled={!!busy} onClick={submit}>
+                <button className="btn-primary" disabled={!!busy || createTikTok === null} onClick={submit}>
                   {busy ? <><Loader2 className="h-4 w-4 animate-spin" /> {busy}</> : <>Создать релиз <ArrowRight className="h-4 w-4" /></>}
                 </button>
               </div>
