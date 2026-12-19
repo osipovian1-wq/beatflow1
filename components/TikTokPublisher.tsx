@@ -18,6 +18,7 @@ type CreatorInfo = {
   max_video_post_duration_sec: number;
   can_post?: boolean;
   audited?: boolean;
+  accountIsPrivate?: boolean;
 };
 
 type TikTokPost = {
@@ -78,6 +79,7 @@ export function TikTokPublisher({
   const [brandContent, setBrandContent] = useState(false);
   const [brandOrganic, setBrandOrganic] = useState(false);
   const [rightsConfirmed, setRightsConfirmed] = useState(false);
+  const [privateAccountConfirmed, setPrivateAccountConfirmed] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [post, setPost] = useState<TikTokPost | null>(initialPost);
@@ -86,7 +88,7 @@ export function TikTokPublisher({
   const active = post !== null && ['queued', 'uploading', 'processing'].includes(post.status);
   const busy = publishing || active;
   const canPublish = connected && !!creator && !!videoUrl && caption.trim().length > 0 &&
-    caption.length <= 2200 && !!privacy && rightsConfirmed && !busy;
+    caption.length <= 2200 && !!privacy && rightsConfirmed && (creator.audited || (creator.accountIsPrivate && privateAccountConfirmed)) && !busy;
 
   const refreshStatus = useCallback(async () => {
     if (!post || !['queued', 'uploading', 'processing'].includes(post.status)) return;
@@ -118,9 +120,11 @@ export function TikTokPublisher({
         setAllowComments(false);
         setAllowDuet(false);
         setAllowStitch(false);
-        setCreatorError(!info.audited && !info.privacy_level_options.includes('SELF_ONLY')
-          ? 'Для тестовой публикации TikTok аккаунт должен быть закрытым. Включите приватный аккаунт в настройках TikTok.'
-          : '');
+        setCreatorError(info.can_post === false
+          ? 'TikTok сейчас не разрешает этому аккаунту публиковать видео. Попробуйте позже.'
+          : (!info.audited && !info.accountIsPrivate
+            ? 'Для тестовой публикации переведите TikTok-аккаунт в закрытый режим, затем обновите страницу.'
+            : ''));
       })
       .catch((e) => {
         if (!cancelled) setCreatorError((e as Error).message);
@@ -160,6 +164,7 @@ export function TikTokPublisher({
           brandContentToggle: brandContent,
           brandOrganicToggle: brandOrganic,
           musicRightsConfirmed: rightsConfirmed,
+          privateAccountConfirmed,
           confirmed: true,
         }),
       });
@@ -204,7 +209,9 @@ export function TikTokPublisher({
         <div className="grid gap-4 sm:grid-cols-[112px_1fr]">
           <video src={videoUrl} controls playsInline preload="metadata" className="mx-auto aspect-[9/16] max-h-52 w-auto rounded-xl bg-black object-contain sm:mx-0" />
           <div className="min-w-0 self-center text-sm text-zinc-400">
-            <div className="font-medium text-white">{beatTitle}</div>
+            <div className="font-medium text-white">{creator?.creator_nickname || 'TikTok'}</div>
+            {creator?.creator_username && <div className="mt-0.5 text-xs text-zinc-500">@{creator.creator_username}</div>}
+            <div className="mt-2 text-xs text-zinc-400">Видео: {beatTitle}</div>
             <p className="mt-1">Проверьте готовый ролик перед отправкой. Публикация начнётся только после отдельного подтверждения.</p>
             {creator && <p className="mt-2 text-xs">Лимит аккаунта: до {creator.max_video_post_duration_sec} сек.</p>}
           </div>
@@ -263,8 +270,15 @@ export function TikTokPublisher({
 
       <label className="flex items-start gap-2 rounded-xl border border-line bg-surface2 p-3 text-sm text-zinc-300">
         <input className="mt-0.5" type="checkbox" checked={rightsConfirmed} onChange={(e) => setRightsConfirmed(e.target.checked)} disabled={busy} />
-        <span>Подтверждаю, что у меня есть права на музыку, видео и все материалы этой публикации.</span>
+        <span>Подтверждаю TikTok Music Usage Confirmation: у меня есть необходимые права на музыку и все материалы этого видео.</span>
       </label>
+
+      {!creator?.audited && (
+        <label className="flex items-start gap-2 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-sm text-amber-100">
+          <input className="mt-0.5" type="checkbox" checked={privateAccountConfirmed} onChange={(e) => setPrivateAccountConfirmed(e.target.checked)} disabled={busy} />
+          <span>Подтверждаю, что мой TikTok-аккаунт переведён в закрытый режим. До аудита публикации доступны только в режиме «Только я».</span>
+        </label>
+      )}
 
       {post?.status === 'published' && (
         <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3 text-sm text-emerald-200">
