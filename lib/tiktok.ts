@@ -1,11 +1,5 @@
 import 'server-only';
 
-import { open, mkdtemp, rm } from 'node:fs/promises';
-import { createWriteStream } from 'node:fs';
-import { Readable } from 'node:stream';
-import { pipeline } from 'node:stream/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { encrypt, decrypt } from '@/lib/crypto';
 import { getSiteUrl } from '@/lib/site-url';
@@ -251,14 +245,10 @@ export async function initializeTikTokVideoPost(input: {
   disableStitch: boolean;
   brandContentToggle: boolean;
   brandOrganicToggle: boolean;
-  videoSize: number;
+  videoUrl: string;
 }) {
   const token = await getValidTikTokAccessToken(input.userId);
-  const totalChunkCount = input.videoSize <= 64_000_000 ? 1 : Math.ceil(input.videoSize / 10_000_000);
-  const chunkSize = totalChunkCount === 1
-    ? input.videoSize
-    : Math.floor((input.videoSize / totalChunkCount) / 1_000_000) * 1_000_000;
-  return apiRequest<{ publish_id: string; upload_url: string }>('/v2/post/publish/video/init/', token, {
+  return apiRequest<{ publish_id: string }>('/v2/post/publish/video/init/', token, {
     method: 'POST',
     body: JSON.stringify({
       post_info: {
@@ -272,47 +262,11 @@ export async function initializeTikTokVideoPost(input: {
         video_cover_timestamp_ms: 1000,
       },
       source_info: {
-        source: 'FILE_UPLOAD',
-        video_size: input.videoSize,
-        chunk_size: chunkSize,
-        total_chunk_count: totalChunkCount,
+        source: 'PULL_FROM_URL',
+        video_url: input.videoUrl,
       },
     }),
   });
-}
-
-export async function uploadTikTokVideoFile(uploadUrl: string, localPath: string, videoSize: number) {
-  const totalChunks = videoSize <= 64_000_000 ? 1 : Math.ceil(videoSize / 10_000_000);
-  const chunkSize = totalChunks === 1
-    ? videoSize
-    : Math.floor((videoSize / totalChunks) / 1_000_000) * 1_000_000;
-  const file = await open(localPath, 'r');
-  try {
-    for (let index = 0; index < totalChunks; index += 1) {
-      const start = index * chunkSize;
-      const length = Math.min(chunkSize, videoSize - start);
-      const buffer = Buffer.allocUnsafe(length);
-      const { bytesRead } = await file.read(buffer, 0, length, start);
-      if (bytesRead !== length) throw new Error('Не удалось прочитать часть TikTok-видео.');
-      const end = start + length - 1;
-      const response = await fetch(uploadUrl, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'video/mp4',
-          'Content-Length': String(length),
-          'Content-Range': 'bytes ' + start + '-' + end + '/' + videoSize,
-        },
-        body: buffer,
-        cache: 'no-store',
-      });
-      if (!response.ok) {
-        const body = await response.text().catch(() => '');
-        throw new Error('TikTok отклонил часть видео (' + response.status + '): ' + body.slice(0, 300));
-      }
-    }
-  } finally {
-    await file.close();
-  }
 }
 
 export async function fetchTikTokPostStatus(userId: string, publishId: string) {
