@@ -351,3 +351,34 @@ export async function deleteTikTokAccountLocally(userId: string) {
   const { error } = await supabaseAdmin().from('tiktok_accounts').delete().eq('user_id', userId);
   if (error) throw new Error(error.message);
 }
+
+export type TikTokPostSummary = {
+  id: string;
+  publish_id: string | null;
+  status: 'queued' | 'uploading' | 'processing' | 'published' | 'failed';
+  caption: string;
+  privacy_level: string;
+  fail_reason: string | null;
+  public_post_ids: string[];
+  created_at: string;
+  published_at: string | null;
+};
+
+export async function getLatestTikTokPost(userId: string, beatId: string): Promise<TikTokPostSummary | null> {
+  const { data, error } = await supabaseAdmin().from('tiktok_posts')
+    .select('id,publish_id,status,caption,privacy_level,fail_reason,public_post_ids,created_at,published_at')
+    .eq('user_id', userId)
+    .eq('beat_id', beatId)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data as TikTokPostSummary | null;
+}
+
+export async function getTikTokPostForUser(userId: string, postId: string) {
+  const { data, error } = await supabaseAdmin().from('tiktok_posts')
+    .select('*').eq('id', postId).eq('user_id', userId).maybeSingle();
+  if (error) throw new Error(error.message);
+  return data as Record<string, unknown> | null;
+}
