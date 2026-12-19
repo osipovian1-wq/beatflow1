@@ -254,7 +254,7 @@ export async function initializeTikTokVideoPost(input: {
   videoSize: number;
 }) {
   const token = await getValidTikTokAccessToken(input.userId);
-  const chunkSize = input.videoSize <= 64 * 1024 * 1024 ? input.videoSize : 10_000_000;
+  const chunkSize = input.videoSize <= 5_000_000 ? input.videoSize : 5_000_000;
   const totalChunkCount = Math.ceil(input.videoSize / chunkSize);
   return apiRequest<{ publish_id: string; upload_url: string }>('/v2/post/publish/video/init/', token, {
     method: 'POST',
@@ -280,7 +280,7 @@ export async function initializeTikTokVideoPost(input: {
 }
 
 export async function uploadTikTokVideoFile(uploadUrl: string, localPath: string, videoSize: number) {
-  const chunkSize = videoSize <= 64 * 1024 * 1024 ? videoSize : 10_000_000;
+  const chunkSize = videoSize <= 5_000_000 ? videoSize : 5_000_000;
   const totalChunks = Math.ceil(videoSize / chunkSize);
   const file = await open(localPath, 'r');
   try {
