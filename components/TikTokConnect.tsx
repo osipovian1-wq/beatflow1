@@ -60,9 +60,7 @@ export function TikTokConnect({
           </button>
         </div>
       ) : (
-        <a href="/api/tiktok/connect" className="btn-primary inline-flex">
-          <Music2 className="h-4 w-4" /> Подключить TikTok
-        </a>
+        <p className="text-sm text-zinc-500">Подключение не требуется. Скачивайте готовое MP4-видео из BeatFlow и загружайте его в TikTok вручную.</p>
       )}
       {error && <p className="text-sm text-amber-200">{error}</p>}
     </div>

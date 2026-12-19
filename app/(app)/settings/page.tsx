@@ -52,9 +52,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </section>
 
         <section className="card max-w-2xl p-5">
-          <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-white"><Music2 className="h-5 w-5 text-pink-400" /> TikTok</h2>
-          <p className="mb-4 text-sm text-zinc-400">
-            Подключение через официальный TikTok Login Kit. BeatFlow запрашивает базовый профиль и разрешение публикации видео. Токены хранятся только на сервере в зашифрованном виде.
+          <h2 className="mb-1 flex items-center gap-2 text-lg font-semibold text-white"><Music2 className="h-5 w-5 text-pink-400" /> TikTok-видео</h2>
+          <p className="mb-4 text-sm leading-6 text-zinc-400">
+            BeatFlow создаёт вертикальные видео 9:16 в формате MP4. Прямая публикация и подключение TikTok для публикации отключены. Скачайте готовый ролик в разделе «Релизы» и загрузите его в TikTok вручную.
           </p>
           <TikTokConnect
             connected={!!tiktokAccount}
@@ -62,9 +62,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             avatarUrl={tiktokAccount?.avatar_url ?? null}
             connectedAt={tiktokAccount ? formatDate(tiktokAccount.connected_at, true) : null}
           />
-          <p className="mt-4 text-xs leading-5 text-zinc-500">
-            Для прямой публикации приложение TikTok должно пройти проверку Content Posting API. Пока приложение не проверено, TikTok ограничивает публикации режимом «Только я».
-          </p>
         </section>
       </div>
     </>
