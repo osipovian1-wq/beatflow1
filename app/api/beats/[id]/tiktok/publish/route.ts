@@ -21,9 +21,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     brandContentToggle?: unknown; brandOrganicToggle?: unknown; confirmed?: unknown; musicRightsConfirmed?: unknown;
   } | null;
 
-  if (body?.musicRightsConfirmed !== true) {
-    return NextResponse.json({ error: 'Подтвердите, что у вас есть права на музыку и все материалы видео.' }, { status: 400 });
-  }
   if (body?.confirmed !== true) {
     return NextResponse.json({ error: 'Перед публикацией требуется явное подтверждение.' }, { status: 400 });
   }
@@ -52,6 +49,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   };
   if (beat.tt_status !== 'ready' || !beat.tt_video_path) {
     return NextResponse.json({ error: 'Сначала создайте и проверьте готовое TikTok-видео.' }, { status: 409 });
+  }
+  if (process.env.TIKTOK_CONTENT_POSTING_AUDITED !== 'true' && privacyLevel !== 'SELF_ONLY') {
+    return NextResponse.json({ error: 'До прохождения аудита TikTok разрешён только режим «Только я».' }, { status: 403 });
   }
   if (!creator.privacy_level_options.includes(privacyLevel)) {
     return NextResponse.json({ error: 'Выбранная приватность недоступна этому аккаунту. Обновите настройки.' }, { status: 400 });
