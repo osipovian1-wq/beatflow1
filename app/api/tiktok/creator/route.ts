@@ -13,6 +13,7 @@ export async function GET() {
     return NextResponse.json({
       ...creator,
       audited: process.env.TIKTOK_CONTENT_POSTING_AUDITED === 'true',
+      accountIsPrivate: !creator.privacy_level_options.includes('PUBLIC_TO_EVERYONE'),
     }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     return NextResponse.json({ error: (error as Error).message }, { status: 400 });
