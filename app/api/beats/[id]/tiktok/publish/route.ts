@@ -18,9 +18,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const body = await req.json().catch(() => null) as {
     caption?: unknown; privacyLevel?: unknown;
     disableComment?: unknown; disableDuet?: unknown; disableStitch?: unknown;
-    brandContentToggle?: unknown; brandOrganicToggle?: unknown; confirmed?: unknown;
+    brandContentToggle?: unknown; brandOrganicToggle?: unknown; confirmed?: unknown; musicRightsConfirmed?: unknown;
   } | null;
 
+  if (body?.musicRightsConfirmed !== true) {
+    return NextResponse.json({ error: 'Подтвердите, что у вас есть права на музыку и все материалы видео.' }, { status: 400 });
+  }
   if (body?.confirmed !== true) {
     return NextResponse.json({ error: 'Перед публикацией требуется явное подтверждение.' }, { status: 400 });
   }
@@ -38,14 +41,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   const admin = supabaseAdmin();
   const [{ data: beatData, error: beatError }, creator] = await Promise.all([
-    admin.from('beats').select('id,user_id,title,tt_status,tt_video_path,tt_version')
+    admin.from('beats').select('id,user_id,title,tt_status,tt_video_path,tt_version,tt_duration_sec')
       .eq('id', id).eq('user_id', user.id).maybeSingle(),
     getTikTokCreatorInfo(user.id),
   ]);
   if (beatError || !beatData) return NextResponse.json({ error: 'Релиз не найден.' }, { status: 404 });
   const beat = beatData as {
     id: string; user_id: string; title: string; tt_status: string;
-    tt_video_path: string | null; tt_version: number;
+    tt_video_path: string | null; tt_version: number; tt_duration_sec: number | null;
   };
   if (beat.tt_status !== 'ready' || !beat.tt_video_path) {
     return NextResponse.json({ error: 'Сначала создайте и проверьте готовое TikTok-видео.' }, { status: 409 });
@@ -70,6 +73,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     brand_organic_toggle: body.brandOrganicToggle === true,
     video_path: beat.tt_video_path,
     tt_version: beat.tt_version,
+    music_rights_confirmed: true,
+    video_duration_sec: beat.tt_duration_sec,
   } as never).select('id,status,created_at').single();
 
   if (insertError || !post) {
