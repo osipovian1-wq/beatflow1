@@ -36,7 +36,7 @@ function SnowToggle() {
       )}
     >
       <Snowflake className="h-4 w-4" />
-      {enabled ? 'Снег включён' : 'Включить снег'}
+      <span className="hidden sm:inline">{enabled ? 'Снег включён' : 'Включить снег'}</span>
     </button>
   );
 }
@@ -88,12 +88,12 @@ export function Shell({ email, children }: { email: string; children: React.Reac
 
       <main className="w-full min-w-0 max-w-full overflow-x-hidden px-4 pb-28 pt-5 sm:px-6 md:pb-10 lg:px-10 lg:pt-8">
         <div className="mx-auto w-full min-w-0 max-w-6xl">
-          <header className="mb-6 flex items-center justify-between gap-3 border-b border-line/80 pb-4">
-            <div>
-              <div className="text-sm font-medium text-white">BeatFlow Studio</div>
-              <div className="mt-0.5 text-xs text-zinc-500">Твоя музыка — в одном месте</div>
+          <header className="mb-6 flex min-w-0 items-center justify-between gap-2 border-b border-line/80 pb-4">
+            <div className="min-w-0">
+              <div className="truncate text-sm font-medium text-white">BeatFlow Studio</div>
+              <div className="mt-0.5 hidden text-xs text-zinc-500 sm:block">Твоя музыка — в одном месте</div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
               <StorageIndicator />
               <SnowToggle />
             </div>
