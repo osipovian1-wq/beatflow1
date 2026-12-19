@@ -171,6 +171,7 @@ export async function runTikTokJob(beatId: string, userId: string) {
       tt_version: version,
       tt_error: null,
       tt_created_at: new Date().toISOString(),
+      tt_duration_sec: result.duration,
       audio_duration: p.duration,
     });
     await logEvent(userId, beatId, 'tiktok_ready', `TikTok-видео создано (${result.duration.toFixed(1)} с, 1080×1920)`, {
