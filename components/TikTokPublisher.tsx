@@ -88,7 +88,7 @@ export function TikTokPublisher({
   const active = post !== null && ['queued', 'uploading', 'processing'].includes(post.status);
   const busy = publishing || active;
   const canPublish = connected && !!creator && !!videoUrl && caption.trim().length > 0 &&
-    caption.length <= 2200 && !!privacy && rightsConfirmed && (creator.audited || (creator.accountIsPrivate && privateAccountConfirmed)) && !busy;
+    caption.length <= 2200 && !!privacy && rightsConfirmed && creator.can_post !== false && creator.max_video_post_duration_sec > 0 && (creator.audited || (creator.accountIsPrivate && privateAccountConfirmed)) && !busy;
 
   const refreshStatus = useCallback(async () => {
     if (!post || !['queued', 'uploading', 'processing'].includes(post.status)) return;
@@ -116,7 +116,7 @@ export function TikTokPublisher({
         const allowed = info.audited
           ? info.privacy_level_options
           : info.privacy_level_options.filter((value) => value === 'SELF_ONLY');
-        setPrivacy((old) => old && allowed.includes(old) ? old : '');
+        setPrivacy((old) => old && allowed.includes(old) ? old : (allowed[0] ?? ''));
         setAllowComments(false);
         setAllowDuet(false);
         setAllowStitch(false);

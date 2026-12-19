@@ -5,6 +5,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { renderTikTok, probe, DEFAULT_TIKTOK_SETTINGS } from '../lib/tiktok-video.ts';
+import { renderYouTubeVideo } from '../lib/youtube-video.ts';
 
 const dir = join(process.env.TEST_DIR || tmpdir(), 'beatflow-smoke');
 mkdirSync(dir, { recursive: true });
@@ -21,3 +22,26 @@ if (result.width !== 1080 || result.height !== 1920 || !result.hasAudio || Math.
   throw new Error(`FFmpeg smoke test failed: ${JSON.stringify(result)}`);
 }
 console.log(`FFmpeg smoke test OK: ${result.width}x${result.height}, ${result.duration.toFixed(2)}s, audio=${result.hasAudio}`);
+
+
+const youtubeOutput = join(dir, 'youtube-smoke.mp4');
+await renderYouTubeVideo(cover, audio, youtubeOutput);
+const youtubeResult = await probe(youtubeOutput);
+if (youtubeResult.width !== 1920 || youtubeResult.height !== 1080 ||
+    !youtubeResult.hasAudio || Math.abs(youtubeResult.duration - 2) > 0.25) {
+  throw new Error(`YouTube smoke test failed: ${JSON.stringify(youtubeResult)}`);
+}
+const samplePixel = (x, y) => execFileSync(process.env.FFMPEG_PATH || 'ffmpeg', [
+  '-hide_banner', '-loglevel', 'error', '-ss', '0.5', '-i', youtubeOutput,
+  '-vf', `format=rgb24,crop=1:1:${x}:${y}`,
+  '-frames:v', '1', '-an', '-f', 'rawvideo', 'pipe:1',
+]);
+const leftBorder = samplePixel(0, 540);
+const coverCenter = samplePixel(960, 540);
+if (leftBorder.length !== 3 || ![...leftBorder].every((channel) => channel <= 12)) {
+  throw new Error(`YouTube black side border test failed: pixel=${[...leftBorder]}`);
+}
+if (coverCenter.length !== 3 || ![...coverCenter].some((channel) => channel > 20)) {
+  throw new Error(`YouTube cover center test failed: pixel=${[...coverCenter]}`);
+}
+console.log(`YouTube smoke test OK: ${youtubeResult.width}x${youtubeResult.height}, centered cover and black side bars`);

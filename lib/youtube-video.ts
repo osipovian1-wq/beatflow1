@@ -1,4 +1,4 @@
-// Горизонтальное видео для YouTube: обложка целиком на размытом фоне 1920x1080 + полный аудиотрек.
+// Горизонтальное видео для YouTube: полная обложка по центру на чёрном фоне 1920x1080 + полный аудиотрек.
 // YouTube не принимает чистое аудио, поэтому статичная картинка + звук — стандартный способ для битов.
 import { run } from '@/lib/tiktok-video';
 
@@ -10,12 +10,7 @@ export async function renderYouTubeVideo(
 ) {
   const W = 1920;
   const H = 1080;
-  const filter = [
-    `[0:v]split=2[b][f]`,
-    `[b]scale=${W / 2}:${H / 2}:force_original_aspect_ratio=increase,crop=${W / 2}:${H / 2},boxblur=20:2,eq=brightness=-0.10,scale=${W}:${H}[bg]`,
-    `[f]scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=lanczos[fg]`,
-    `[bg][fg]overlay=(W-w)/2:(H-h)/2:format=auto,setsar=1,format=yuv420p[v]`,
-  ].join(';');
+  const filter = `[0:v]scale=${W}:${H}:force_original_aspect_ratio=decrease:flags=lanczos,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,format=yuv420p[v]`;
   await run(process.env.FFMPEG_PATH || 'ffmpeg', [
     '-y', '-hide_banner', '-loglevel', 'error',
     '-filter_threads', '1', '-filter_complex_threads', '1',

@@ -23,7 +23,7 @@ function CopyBtn({ text, label }: { text: string; label: string }) {
 
 export function YouTubePanel({ beat, connected, channelTitle }: { beat: Beat; connected: boolean; channelTitle: string | null }) {
   const router = useRouter();
-  const [privacy, setPrivacy] = useState<Privacy>('unlisted');
+  const [privacy, setPrivacy] = useState<Privacy>('public');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -123,6 +123,7 @@ export function YouTubePanel({ beat, connected, channelTitle }: { beat: Beat; co
                     {beat.yt_status === 'error' ? 'Повторить попытку' : published ? 'Опубликовать ещё раз' : 'Опубликовать на YouTube'}
                   </button>
                 </div>
+                <p className="mt-2 text-xs text-zinc-500">По умолчанию выбрано «Открытое». Если проект Google API не прошёл аудит, YouTube может принудительно ограничить видимость; тогда проверьте доступ в YouTube Studio.</p>
               </>
             ) : (
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
