@@ -1,16 +1,10 @@
 import 'server-only';
 
-import { stat, rm } from 'node:fs/promises';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { logEvent } from '@/lib/history';
-import { probe } from '@/lib/tiktok-video';
 import { withMediaJobLock } from '@/lib/jobs';
-import {
-  downloadTikTokRender,
-  getTikTokCreatorInfo,
-  initializeTikTokVideoPost,
-  uploadTikTokVideoFile,
-} from '@/lib/tiktok';
+import { createTikTokMediaUrl } from '@/lib/tiktok-media';
+import { getTikTokCreatorInfo, initializeTikTokVideoPost } from '@/lib/tiktok';
 
 type PostRow = {
   id: string;
@@ -27,6 +21,7 @@ type PostRow = {
   video_path: string;
   tt_version: number;
   video_duration_sec: number | null;
+  music_rights_confirmed: boolean;
 };
 
 export async function runTikTokPostJob(postId: string, userId: string) {
@@ -41,15 +36,14 @@ export async function runTikTokPostJob(postId: string, userId: string) {
   if (post.status !== 'queued') return;
 
   await withMediaJobLock(post.beat_id, async () => {
-    let directory: string | null = null;
     try {
       const { data: beatData, error: beatError } = await admin.from('beats')
-        .select('id,user_id,title,tt_status,tt_video_path,tt_version')
+        .select('id,user_id,tt_status,tt_video_path,tt_version,tt_duration_sec')
         .eq('id', post.beat_id).eq('user_id', userId).maybeSingle();
       if (beatError || !beatData) throw new Error('Релиз не найден.');
       const beat = beatData as {
-        id: string; user_id: string; title: string; tt_status: string;
-        tt_video_path: string | null; tt_version: number;
+        id: string; user_id: string; tt_status: string;
+        tt_video_path: string | null; tt_version: number; tt_duration_sec: number | null;
       };
       if (beat.tt_status !== 'ready' || !beat.tt_video_path ||
           beat.tt_video_path !== post.video_path || beat.tt_version !== post.tt_version) {
@@ -57,21 +51,19 @@ export async function runTikTokPostJob(postId: string, userId: string) {
       }
 
       const creator = await getTikTokCreatorInfo(userId);
+      if (creator.can_post === false) {
+        throw new Error('TikTok временно не разрешает этому аккаунту публиковать видео. Попробуйте позже.');
+      }
       if (!creator.privacy_level_options.includes(post.privacy_level)) {
         throw new Error('Выбранная приватность больше недоступна для этого TikTok-аккаунта. Обновите настройки публикации.');
       }
-
-      const downloaded = await downloadTikTokRender(post.video_path);
-      directory = downloaded.directory;
-      const info = await stat(downloaded.localPath);
-      if (!info.size) throw new Error('Файл TikTok-видео пустой.');
-      const media = await probe(downloaded.localPath);
-      if (!media.hasAudio || !media.width || !media.height) {
-        throw new Error('TikTok принимает только корректное видео со звуком.');
-      }
-      if (media.duration > creator.max_video_post_duration_sec) {
-        throw new Error('Длительность видео превышает лимит аккаунта TikTok (' +
+      const duration = Number(beat.tt_duration_sec ?? post.video_duration_sec ?? 0);
+      if (!duration || duration > creator.max_video_post_duration_sec) {
+        throw new Error('Длительность видео не соответствует лимиту TikTok-аккаунта (' +
           creator.max_video_post_duration_sec + ' сек.).');
+      }
+      if (!post.music_rights_confirmed) {
+        throw new Error('Не найдено подтверждение прав на музыку для этой публикации.');
       }
 
       const { error: statusError } = await admin.from('tiktok_posts')
@@ -79,6 +71,9 @@ export async function runTikTokPostJob(postId: string, userId: string) {
         .eq('id', post.id).eq('user_id', userId).eq('status', 'queued');
       if (statusError) throw new Error(statusError.message);
 
+      // TikTok fetches this one-hour, HMAC-protected URL directly. The app streams
+      // the private Supabase object without a redirect or loading the whole MP4 into RAM.
+      const videoUrl = createTikTokMediaUrl(post.id);
       const initialized = await initializeTikTokVideoPost({
         userId,
         caption: post.caption,
@@ -88,23 +83,16 @@ export async function runTikTokPostJob(postId: string, userId: string) {
         disableStitch: post.disable_stitch || creator.stitch_disabled,
         brandContentToggle: post.brand_content_toggle,
         brandOrganicToggle: post.brand_organic_toggle,
-        videoSize: info.size,
+        videoUrl,
       });
 
-      const { error: publishIdError } = await admin.from('tiktok_posts')
-        .update({ publish_id: initialized.publish_id, status: 'uploading' } as never)
-        .eq('id', post.id).eq('user_id', userId);
-      if (publishIdError) throw new Error(publishIdError.message);
-
-      await uploadTikTokVideoFile(initialized.upload_url, downloaded.localPath, info.size);
-
       const { error: processingError } = await admin.from('tiktok_posts')
-        .update({ status: 'processing', fail_reason: null } as never)
+        .update({ publish_id: initialized.publish_id, status: 'processing', fail_reason: null } as never)
         .eq('id', post.id).eq('user_id', userId);
       if (processingError) throw new Error(processingError.message);
 
       await logEvent(userId, post.beat_id, 'tiktok_publish_processing',
-        'Видео передано TikTok и обрабатывается.',
+        'TikTok начал получать видео и обрабатывать публикацию.',
         { post_id: post.id, publish_id: initialized.publish_id, version: post.tt_version });
     } catch (error) {
       const message = (error as Error).message || 'Неизвестная ошибка публикации TikTok.';
@@ -116,8 +104,6 @@ export async function runTikTokPostJob(postId: string, userId: string) {
         'Ошибка публикации в TikTok: ' + message,
         { post_id: post.id, version: post.tt_version });
       console.error('[tiktok-publish]', post.id, message);
-    } finally {
-      if (directory) await rm(directory, { recursive: true, force: true }).catch(() => undefined);
     }
   });
 }
