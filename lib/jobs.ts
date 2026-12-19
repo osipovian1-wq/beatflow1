@@ -23,7 +23,7 @@ const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString(
 // releases cannot each consume the instance's memory at the same time.
 let mediaJobQueue: Promise<void> = Promise.resolve();
 
-async function withMediaJobLock<T>(beatId: string, work: () => Promise<T>): Promise<T> {
+export async function withMediaJobLock<T>(beatId: string, work: () => Promise<T>): Promise<T> {
   const previous = mediaJobQueue;
   let release!: () => void;
   mediaJobQueue = new Promise<void>((resolve) => { release = resolve; });
