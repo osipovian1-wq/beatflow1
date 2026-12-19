@@ -132,7 +132,10 @@ async function cleanup(reason: string) {
   const audioCutoff = new Date(Date.now() - cfg.beatAudioRetentionDays * 86_400_000).toISOString();
   const historyCutoff = new Date(Date.now() - cfg.historyRetentionDays * 86_400_000).toISOString();
 
-  // Expire generated TikTok MP4s after the configured retention period. Covers stay untouched.
+  // Process multiple batches so one manual run can clear all expired videos. Stop on a batch with no successful deletions.
+  let videoRounds = 0;
+  while (videoRounds < 100) {
+    videoRounds += 1;
   const { data: oldVideoRows, error: videoError } = await admin.from('beats')
     .select('id,user_id,title,tt_video_path,tt_version')
     .eq('tt_status', 'ready')
@@ -142,8 +145,9 @@ async function cleanup(reason: string) {
     .limit(cfg.batchSize);
   if (videoError) throw new Error(videoError.message);
 
-  const oldVideos = (oldVideoRows ?? []) as unknown as OldTikTokVideo[];
-  for (const beat of oldVideos) {
+    const oldVideos = (oldVideoRows ?? []) as unknown as OldTikTokVideo[];
+    let removedVideos = 0;
+    for (const beat of oldVideos) {
     const path = beat.tt_video_path;
     if (!path) continue;
 
@@ -172,6 +176,7 @@ async function cleanup(reason: string) {
       continue;
     }
 
+    removedVideos += 1;
     await logEvent(
       beat.user_id,
       beat.id,
@@ -181,7 +186,13 @@ async function cleanup(reason: string) {
     );
   }
 
-  // Remove source audio only after the configured retention period. Keep the release card and cover.
+    if (oldVideos.length < cfg.batchSize || removedVideos === 0) break;
+  }
+
+  // Process multiple batches of expired audio; active publication/render jobs remain excluded.
+  let audioRounds = 0;
+  while (audioRounds < 100) {
+    audioRounds += 1;
   const { data: oldAudioRows, error: audioError } = await admin.from('beats')
     .select('id,user_id,title,audio_path,audio_size')
     .neq('audio_path', '')
@@ -196,8 +207,9 @@ async function cleanup(reason: string) {
     .limit(cfg.batchSize);
   if (audioError) throw new Error(audioError.message);
 
-  const oldAudio = (oldAudioRows ?? []) as unknown as OldBeatAudio[];
-  for (const beat of oldAudio) {
+    const oldAudio = (oldAudioRows ?? []) as unknown as OldBeatAudio[];
+    let removedAudio = 0;
+    for (const beat of oldAudio) {
     const path = beat.audio_path;
     if (!path) continue;
 
@@ -228,6 +240,7 @@ async function cleanup(reason: string) {
       continue;
     }
 
+    removedAudio += 1;
     await logEvent(
       beat.user_id,
       beat.id,
@@ -235,6 +248,9 @@ async function cleanup(reason: string) {
       'Исходный аудиофайл «' + beat.title + '» автоматически удалён через ' + cfg.beatAudioRetentionDays + ' дней. Карточка релиза и обложка сохранены.',
       { reason, retention_days: cfg.beatAudioRetentionDays, bytes: beat.audio_size },
     );
+  }
+
+    if (oldAudio.length < cfg.batchSize || removedAudio === 0) break;
   }
 
   const history = await admin.from('history').delete().lt('created_at', historyCutoff);
