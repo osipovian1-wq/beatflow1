@@ -132,59 +132,59 @@ async function cleanup(reason: string) {
   const audioCutoff = new Date(Date.now() - cfg.beatAudioRetentionDays * 86_400_000).toISOString();
   const historyCutoff = new Date(Date.now() - cfg.historyRetentionDays * 86_400_000).toISOString();
 
-  // Process multiple batches so one manual run can clear all expired videos. Stop on a batch with no successful deletions.
+  // Process multiple batches so one manual run can clear all expired videos.
   let videoRounds = 0;
   while (videoRounds < 100) {
     videoRounds += 1;
-  const { data: oldVideoRows, error: videoError } = await admin.from('beats')
-    .select('id,user_id,title,tt_video_path,tt_version')
-    .eq('tt_status', 'ready')
-    .not('tt_video_path', 'is', null)
-    .lt('tt_created_at', videoCutoff)
-    .order('tt_created_at', { ascending: true })
-    .limit(cfg.batchSize);
-  if (videoError) throw new Error(videoError.message);
+    const { data: oldVideoRows, error: videoError } = await admin.from('beats')
+      .select('id,user_id,title,tt_video_path,tt_version')
+      .eq('tt_status', 'ready')
+      .not('tt_video_path', 'is', null)
+      .lt('tt_created_at', videoCutoff)
+      .order('tt_created_at', { ascending: true })
+      .limit(cfg.batchSize);
+    if (videoError) throw new Error(videoError.message);
 
     const oldVideos = (oldVideoRows ?? []) as unknown as OldTikTokVideo[];
     let removedVideos = 0;
     for (const beat of oldVideos) {
-    const path = beat.tt_video_path;
-    if (!path) continue;
+      const path = beat.tt_video_path;
+      if (!path) continue;
 
-    const detached = await admin.from('beats').update({
-      tt_status: 'idle',
-      tt_video_path: null,
-      tt_created_at: null,
-      tt_error: 'TikTok-видео удалено автоматически через ' + cfg.tiktokRetentionDays + ' дней для экономии места. Исходный бит и обложка сохранены; видео можно создать заново.',
-      updated_at: new Date().toISOString(),
-    } as never)
-      .eq('id', beat.id)
-      .eq('tt_status', 'ready')
-      .eq('tt_video_path', path)
-      .select('id');
-    if (detached.error || !detached.data?.length) continue;
-
-    const removed = await admin.storage.from('videos').remove([path]);
-    if (removed.error) {
-      await admin.from('beats').update({
-        tt_status: 'ready',
-        tt_video_path: path,
-        tt_error: 'Автоматическая очистка TikTok-видео не удалась: ' + removed.error.message,
+      const detached = await admin.from('beats').update({
+        tt_status: 'idle',
+        tt_video_path: null,
+        tt_created_at: null,
+        tt_error: 'TikTok-видео удалено автоматически через ' + cfg.tiktokRetentionDays + ' дней для экономии места. Исходный бит и обложка сохранены; видео можно создать заново.',
         updated_at: new Date().toISOString(),
-      } as never).eq('id', beat.id).eq('tt_status', 'idle').is('tt_video_path', null);
-      console.warn('[free-tier-cleanup] video remove', path, removed.error.message);
-      continue;
-    }
+      } as never)
+        .eq('id', beat.id)
+        .eq('tt_status', 'ready')
+        .eq('tt_video_path', path)
+        .select('id');
+      if (detached.error || !detached.data?.length) continue;
 
-    removedVideos += 1;
-    await logEvent(
-      beat.user_id,
-      beat.id,
-      'tiktok_auto_cleaned',
-      'Автоочистка: TikTok-видео удалено для «' + beat.title + '»',
-      { reason, retention_days: cfg.tiktokRetentionDays, tt_version: beat.tt_version },
-    );
-  }
+      const removed = await admin.storage.from('videos').remove([path]);
+      if (removed.error) {
+        await admin.from('beats').update({
+          tt_status: 'ready',
+          tt_video_path: path,
+          tt_error: 'Автоматическая очистка TikTok-видео не удалась: ' + removed.error.message,
+          updated_at: new Date().toISOString(),
+        } as never).eq('id', beat.id).eq('tt_status', 'idle').is('tt_video_path', null);
+        console.warn('[free-tier-cleanup] video remove', path, removed.error.message);
+        continue;
+      }
+
+      removedVideos += 1;
+      await logEvent(
+        beat.user_id,
+        beat.id,
+        'tiktok_auto_cleaned',
+        'Автоочистка: TikTok-видео удалено для «' + beat.title + '»',
+        { reason, retention_days: cfg.tiktokRetentionDays, tt_version: beat.tt_version },
+      );
+    }
 
     if (oldVideos.length < cfg.batchSize || removedVideos === 0) break;
   }
@@ -193,62 +193,62 @@ async function cleanup(reason: string) {
   let audioRounds = 0;
   while (audioRounds < 100) {
     audioRounds += 1;
-  const { data: oldAudioRows, error: audioError } = await admin.from('beats')
-    .select('id,user_id,title,audio_path,audio_size')
-    .neq('audio_path', '')
-    .lt('created_at', audioCutoff)
-    .neq('tt_status', 'pending')
-    .neq('tt_status', 'rendering')
-    .neq('yt_status', 'pending')
-    .neq('yt_status', 'preparing')
-    .neq('yt_status', 'uploading')
-    .neq('yt_status', 'processing')
-    .order('created_at', { ascending: true })
-    .limit(cfg.batchSize);
-  if (audioError) throw new Error(audioError.message);
-
-    const oldAudio = (oldAudioRows ?? []) as unknown as OldBeatAudio[];
-    let removedAudio = 0;
-    for (const beat of oldAudio) {
-    const path = beat.audio_path;
-    if (!path) continue;
-
-    const detached = await admin.from('beats').update({
-      audio_path: '',
-      audio_size: 0,
-      updated_at: new Date().toISOString(),
-    } as never)
-      .eq('id', beat.id)
-      .eq('audio_path', path)
+    const { data: oldAudioRows, error: audioError } = await admin.from('beats')
+      .select('id,user_id,title,audio_path,audio_size')
+      .neq('audio_path', '')
+      .lt('created_at', audioCutoff)
       .neq('tt_status', 'pending')
       .neq('tt_status', 'rendering')
       .neq('yt_status', 'pending')
       .neq('yt_status', 'preparing')
       .neq('yt_status', 'uploading')
       .neq('yt_status', 'processing')
-      .select('id');
-    if (detached.error || !detached.data?.length) continue;
+      .order('created_at', { ascending: true })
+      .limit(cfg.batchSize);
+    if (audioError) throw new Error(audioError.message);
 
-    const removed = await admin.storage.from('audio').remove([path]);
-    if (removed.error) {
-      await admin.from('beats').update({
-        audio_path: path,
-        audio_size: beat.audio_size,
+    const oldAudio = (oldAudioRows ?? []) as unknown as OldBeatAudio[];
+    let removedAudio = 0;
+    for (const beat of oldAudio) {
+      const path = beat.audio_path;
+      if (!path) continue;
+
+      const detached = await admin.from('beats').update({
+        audio_path: '',
+        audio_size: 0,
         updated_at: new Date().toISOString(),
-      } as never).eq('id', beat.id).eq('audio_path', '');
-      console.warn('[free-tier-cleanup] audio remove', path, removed.error.message);
-      continue;
-    }
+      } as never)
+        .eq('id', beat.id)
+        .eq('audio_path', path)
+        .neq('tt_status', 'pending')
+        .neq('tt_status', 'rendering')
+        .neq('yt_status', 'pending')
+        .neq('yt_status', 'preparing')
+        .neq('yt_status', 'uploading')
+        .neq('yt_status', 'processing')
+        .select('id');
+      if (detached.error || !detached.data?.length) continue;
 
-    removedAudio += 1;
-    await logEvent(
-      beat.user_id,
-      beat.id,
-      'beat_audio_auto_cleaned',
-      'Исходный аудиофайл «' + beat.title + '» автоматически удалён через ' + cfg.beatAudioRetentionDays + ' дней. Карточка релиза и обложка сохранены.',
-      { reason, retention_days: cfg.beatAudioRetentionDays, bytes: beat.audio_size },
-    );
-  }
+      const removed = await admin.storage.from('audio').remove([path]);
+      if (removed.error) {
+        await admin.from('beats').update({
+          audio_path: path,
+          audio_size: beat.audio_size,
+          updated_at: new Date().toISOString(),
+        } as never).eq('id', beat.id).eq('audio_path', '');
+        console.warn('[free-tier-cleanup] audio remove', path, removed.error.message);
+        continue;
+      }
+
+      removedAudio += 1;
+      await logEvent(
+        beat.user_id,
+        beat.id,
+        'beat_audio_auto_cleaned',
+        'Исходный аудиофайл «' + beat.title + '» автоматически удалён через ' + cfg.beatAudioRetentionDays + ' дней. Карточка релиза и обложка сохранены.',
+        { reason, retention_days: cfg.beatAudioRetentionDays, bytes: beat.audio_size },
+      );
+    }
 
     if (oldAudio.length < cfg.batchSize || removedAudio === 0) break;
   }
