@@ -1,7 +1,6 @@
 import 'server-only';
 
-import { createReadStream } from 'node:fs';
-import { open, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { open, mkdtemp, rm } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -13,7 +12,7 @@ import { getSiteUrl } from '@/lib/site-url';
 
 const API = 'https://open.tiktokapis.com';
 const TOKEN_URL = API + '/v2/oauth/token/';
-const SCOPES = ['user.info.basic', 'video.publish'];
+export const TIKTOK_SCOPES = ['user.info.basic', 'video.publish'] as const;
 
 type TikTokAccountRow = {
   user_id: string;
@@ -206,10 +205,11 @@ export async function getValidTikTokAccessToken(userId: string): Promise<string>
 export async function revokeTikTokAccount(userId: string) {
   const row = await accountRow(userId);
   const { clientKey, clientSecret } = credentials();
+  const accessToken = await getValidTikTokAccessToken(userId);
   const form = new URLSearchParams({
     client_key: clientKey,
     client_secret: clientSecret,
-    token: decrypt(row.refresh_token_enc),
+    token: accessToken,
   });
   const response = await fetch(API + '/v2/oauth/revoke/', {
     method: 'POST',
@@ -304,14 +304,14 @@ export async function fetchTikTokPostStatus(userId: string, publishId: string) {
   return apiRequest<{
     status: string;
     fail_reason?: string;
-    publicaly_available_post_id?: string[];
+    publicaly_available_post_id?: Array<string | number>;
   }>('/v2/post/publish/status/fetch/', token, {
     method: 'POST',
     body: JSON.stringify({ publish_id: publishId }),
   });
 }
 
-export async function downloadTikTokRender(userId: string, storagePath: string) {
+export async function downloadTikTokRender(storagePath: string) {
   const admin = supabaseAdmin();
   const { data, error } = await admin.storage.from('videos').createSignedUrl(storagePath, 600);
   if (error || !data?.signedUrl) throw new Error('Не удалось получить TikTok-видео из Storage.');
