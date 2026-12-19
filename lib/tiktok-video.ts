@@ -119,7 +119,7 @@ export function buildTikTokArgs(i: BuildArgsInput): BuiltCommand {
     const esc = (v: string) => v.replace(/\\/g, '/').replace(/:/g, '\\:').replace(/'/g, "\\'");
     chain.push(
       `[${last}]drawtext=fontfile='${esc(i.fontPath!)}':textfile='${esc(i.textFile!)}':fontsize=72:fontcolor=white:` +
-        `line_spacing=14:text_align=center:borderw=3:bordercolor=black@0.55:shadowx=3:shadowy=4:shadowcolor=black@0.5:` +
+        `line_spacing=14:borderw=3:bordercolor=black@0.55:shadowx=3:shadowy=4:shadowcolor=black@0.5:` +
         `x=(w-text_w)/2:y='${yExpr}':alpha='${alpha}'[txt]`,
     );
     last = 'txt';

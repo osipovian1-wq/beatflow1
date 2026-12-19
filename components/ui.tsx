@@ -87,7 +87,7 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
 }
 
 export function Alert({ tone = 'red', children }: { tone?: 'red' | 'amber' | 'green' | 'blue'; children: React.ReactNode }) {
-  return <div className={clsx('rounded-xl border px-3.5 py-3 text-sm', TONE[tone])}>{children}</div>;
+  return <div className={clsx('min-w-0 max-w-full break-words [overflow-wrap:anywhere] rounded-xl border px-3.5 py-3 text-sm', TONE[tone])}>{children}</div>;
 }
 
 export function Empty({ icon, title, hint, action }: { icon: React.ReactNode; title: string; hint?: string; action?: React.ReactNode }) {

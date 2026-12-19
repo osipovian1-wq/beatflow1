@@ -181,7 +181,7 @@ export function TikTokPublisher({
 
   if (!connected) {
     return (
-      <section className="card p-4 sm:p-5">
+      <section className="card min-w-0 max-w-full p-4 sm:p-5">
         <h3 className="mb-2 flex items-center gap-2 text-base font-semibold text-white"><Music2 className="h-5 w-5 text-pink-400" /> Публикация в TikTok</h3>
         <p className="mb-3 text-sm text-zinc-400">Сначала подключите TikTok в разделе «Настройки», затем вернитесь к этому релизу.</p>
         <a className="btn-primary inline-flex" href="/settings">Подключить TikTok</a>
@@ -190,7 +190,7 @@ export function TikTokPublisher({
   }
 
   return (
-    <section className="card space-y-4 p-4 sm:p-5">
+    <section className="card min-w-0 max-w-full space-y-4 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 text-base font-semibold text-white"><Music2 className="h-5 w-5 text-pink-400" /> Публикация в TikTok</h3>
         {post && (
@@ -206,7 +206,7 @@ export function TikTokPublisher({
       {creatorError && <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">{creatorError}</div>}
 
       {videoUrl ? (
-        <div className="grid gap-4 sm:grid-cols-[112px_1fr]">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-[112px_minmax(0,1fr)]">
           <video src={videoUrl} controls playsInline preload="metadata" className="mx-auto aspect-[9/16] max-h-52 w-auto rounded-xl bg-black object-contain sm:mx-0" />
           <div className="min-w-0 self-center text-sm text-zinc-400">
             <div className="font-medium text-white">{creator?.creator_nickname || 'TikTok'}</div>

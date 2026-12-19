@@ -70,7 +70,7 @@ export function YouTubePanel({ beat, connected, channelTitle }: { beat: Beat; co
   }
 
   return (
-    <section className="card p-4 sm:p-5">
+    <section className="card min-w-0 max-w-full p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-white"><Youtube className="h-5 w-5 text-red-400" /> Публикация на YouTube</h2>
         <YtBadge status={beat.yt_status} />

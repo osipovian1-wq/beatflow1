@@ -70,7 +70,7 @@ export default async function ReleasePage({ params, searchParams }: { params: Pr
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-2">
         <YouTubePanel beat={beat} connected={!!account} channelTitle={account?.channel_title ?? null} />
         <TikTokPanel beat={beat} videoUrl={videos[beat.tt_video_path ?? ''] ?? null} />
       </div>
