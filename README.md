@@ -21,6 +21,18 @@
 
 Статусы нигде не имитируются: всё, что видит пользователь, записано сервером в БД по факту выполнения шага.
 
+## TikTok Direct Post API
+
+- Users connect their TikTok account from Settings through TikTok Login Kit.
+- The release page provides preview, caption, creator-supported privacy options, interaction toggles, commercial-content disclosure, and explicit music-rights confirmation.
+- A post is sent only after the user presses the confirmation button.
+- TikTok access and refresh tokens are encrypted server-side using `TOKEN_ENCRYPTION_KEY`.
+- Create a TikTok Developer app, add the Content Posting API product, enable Login Kit and the `video.publish` scope, and register the exact redirect URI `https://YOUR-DOMAIN/api/tiktok/callback`.
+- Add Render secrets `TIKTOK_CLIENT_KEY` and `TIKTOK_CLIENT_SECRET`.
+- Until TikTok approves the Content Posting API audit, BeatFlow enforces `SELF_ONLY`. TikTok also requires the test creator account to be private. Keep `TIKTOK_CONTENT_POSTING_AUDITED=false` until approval.
+- After approval, set `TIKTOK_CONTENT_POSTING_AUDITED=true` in Render to expose the privacy options returned by TikTok.
+- TikTok may reject publishing for apps or creators that have not been approved for the required scopes and posting flow.
+
 ## TuneToTube: честно
 
 У TuneToTube (tunestotube.com) нет публичного API; в FAQ и условиях сервиса автоматизация не описана — только веб-форма. Поэтому сайт **не пытается** имитировать API или автоматизировать форму. Вместо этого кнопка «Подготовить материалы для TuneToTube» даёт название, описание, теги, ссылки на аудио и обложку и кнопку перехода на сайт. После публикации вы вставляете ссылку на видео, и только тогда статус становится «Опубликовано» (помечается как «вручную»). Бесплатный тариф TuneToTube принимает только MP3.
