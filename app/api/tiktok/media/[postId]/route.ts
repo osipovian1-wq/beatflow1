@@ -29,10 +29,12 @@ async function handleMedia(req: Request, { params }: RouteContext) {
   }
 
   const admin = supabaseAdmin();
-  const { data: post, error } = await admin.from('tiktok_posts')
+  const { data: postData, error } = await admin.from('tiktok_posts')
     .select('video_path,status')
     .eq('id', postId)
     .maybeSingle();
+  // This table is introduced by a migration; generated Supabase types may lag behind it.
+  const post = postData as unknown as { video_path: string; status: string } | null;
 
   if (error) return new NextResponse('Media lookup failed.', { status: 500 });
   if (!post || !['uploading', 'processing'].includes(post.status)) {
