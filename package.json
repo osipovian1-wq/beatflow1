@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "start": "node --expose-gc node_modules/next/dist/bin/next start",
     "lint": "next lint",
     "test:ffmpeg": "node --experimental-strip-types scripts/test-ffmpeg.mjs",
     "typecheck": "tsc --noEmit",
