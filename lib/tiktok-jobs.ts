@@ -22,6 +22,7 @@ type PostRow = {
   tt_version: number;
   video_duration_sec: number | null;
   music_rights_confirmed: boolean;
+  private_account_confirmed: boolean;
 };
 
 export async function runTikTokPostJob(postId: string, userId: string) {
@@ -54,6 +55,11 @@ export async function runTikTokPostJob(postId: string, userId: string) {
       }
 
       const creator = await getTikTokCreatorInfo(userId);
+      if (creator.can_post === false) throw new Error('TikTok сейчас не разрешает публикацию для этого аккаунта.');
+      if (process.env.TIKTOK_CONTENT_POSTING_AUDITED !== 'true' &&
+          (!post.private_account_confirmed || creator.privacy_level_options.includes('PUBLIC_TO_EVERYONE') || post.privacy_level !== 'SELF_ONLY')) {
+        throw new Error('Для тестовой публикации нужен закрытый TikTok-аккаунт и режим «Только я».');
+      }
       if (!creator.privacy_level_options.includes(post.privacy_level)) {
         throw new Error('Выбранная приватность больше недоступна для этого TikTok-аккаунта. Обновите настройки публикации.');
       }
