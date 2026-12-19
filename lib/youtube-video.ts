@@ -1,6 +1,6 @@
 // Горизонтальное видео для YouTube: полная обложка по центру на чёрном фоне 1920x1080 + полный аудиотрек.
 // YouTube не принимает чистое аудио, поэтому статичная картинка + звук — стандартный способ для битов.
-import { run } from '@/lib/tiktok-video';
+import { run } from './tiktok-video.ts';
 
 export async function renderYouTubeVideo(
   coverPath: string,
