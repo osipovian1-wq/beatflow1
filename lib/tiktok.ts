@@ -215,7 +215,7 @@ export async function getValidTikTokAccessToken(userId: string): Promise<string>
 }
 
 export async function revokeTikTokAccount(userId: string) {
-  const row = await accountRow(userId);
+  await accountRow(userId);
   const { clientKey, clientSecret } = credentials();
   const accessToken = await getValidTikTokAccessToken(userId);
   const form = new URLSearchParams({
@@ -254,8 +254,10 @@ export async function initializeTikTokVideoPost(input: {
   videoSize: number;
 }) {
   const token = await getValidTikTokAccessToken(input.userId);
-  const chunkSize = input.videoSize <= 5_000_000 ? input.videoSize : 5_000_000;
-  const totalChunkCount = Math.ceil(input.videoSize / chunkSize);
+  const totalChunkCount = input.videoSize <= 64_000_000 ? 1 : Math.ceil(input.videoSize / 10_000_000);
+  const chunkSize = totalChunkCount === 1
+    ? input.videoSize
+    : Math.floor((input.videoSize / totalChunkCount) / 1_000_000) * 1_000_000;
   return apiRequest<{ publish_id: string; upload_url: string }>('/v2/post/publish/video/init/', token, {
     method: 'POST',
     body: JSON.stringify({
@@ -280,8 +282,10 @@ export async function initializeTikTokVideoPost(input: {
 }
 
 export async function uploadTikTokVideoFile(uploadUrl: string, localPath: string, videoSize: number) {
-  const chunkSize = videoSize <= 5_000_000 ? videoSize : 5_000_000;
-  const totalChunks = Math.ceil(videoSize / chunkSize);
+  const totalChunks = videoSize <= 64_000_000 ? 1 : Math.ceil(videoSize / 10_000_000);
+  const chunkSize = totalChunks === 1
+    ? videoSize
+    : Math.floor((videoSize / totalChunks) / 1_000_000) * 1_000_000;
   const file = await open(localPath, 'r');
   try {
     for (let index = 0; index < totalChunks; index += 1) {
