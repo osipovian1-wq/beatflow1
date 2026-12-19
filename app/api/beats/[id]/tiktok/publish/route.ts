@@ -80,7 +80,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
   }
 
-  const { data: post, error: insertError } = await admin.from('tiktok_posts').insert({
+  const { data: postData, error: insertError } = await admin.from('tiktok_posts').insert({
     user_id: user.id,
     beat_id: id,
     status: 'queued',
@@ -97,6 +97,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     private_account_confirmed: body.privateAccountConfirmed === true,
     video_duration_sec: beat.tt_duration_sec,
   } as never).select('id,status,created_at').single();
+  // Supabase generated types may not yet include tiktok_posts; narrow the migration-backed row shape here.
+  const post = postData as unknown as { id: string; status: string; created_at: string } | null;
 
   if (insertError || !post) {
     const conflict = insertError?.code === '23505';
