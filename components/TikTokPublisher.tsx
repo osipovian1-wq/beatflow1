@@ -116,7 +116,7 @@ export function TikTokPublisher({
         const allowed = info.audited
           ? info.privacy_level_options
           : info.privacy_level_options.filter((value) => value === 'SELF_ONLY');
-        setPrivacy((old) => old && allowed.includes(old) ? old : (allowed[0] ?? ''));
+        setPrivacy((old) => old && allowed.includes(old) ? old : '');
         setAllowComments(false);
         setAllowDuet(false);
         setAllowStitch(false);
@@ -244,10 +244,12 @@ export function TikTokPublisher({
               disabled={busy}
               className="w-full rounded-xl border border-line bg-surface2 px-3 py-2.5 text-sm text-white outline-none focus:border-accent"
             >
+              <option value="" disabled>Выберите видимость публикации…</option>
               {(creator.audited ? creator.privacy_level_options : creator.privacy_level_options.filter((option) => option === 'SELF_ONLY')).map((option) => (
                 <option key={option} value={option}>{privacyLabel(option)}</option>
               ))}
             </select>
+            <span className="block text-xs text-zinc-500">TikTok требует, чтобы вы сами выбрали уровень доступа для каждой публикации.</span>
           </label>
 
           <div className="grid gap-2 sm:grid-cols-2">
