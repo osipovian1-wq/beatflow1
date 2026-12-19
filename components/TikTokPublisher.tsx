@@ -300,7 +300,7 @@ export function TikTokPublisher({
       {active && (
         <div className="rounded-xl border border-sky-500/25 bg-sky-500/10 p-3 text-sm text-sky-200">
           <div className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> {STATUS_LABELS[post.status]}</div>
-          <p className="mt-1 text-xs text-sky-200/70">BeatFlow проверяет статус примерно каждые 15 секунд.</p>
+          <p className="mt-1 text-xs text-sky-200/70">TikTok может обрабатывать видео несколько минут. После завершения обработки ролик появится в профиле. BeatFlow проверяет статус примерно каждые 15 секунд.</p>
         </div>
       )}
 

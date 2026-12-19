@@ -70,9 +70,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
   if (process.env.TIKTOK_CONTENT_POSTING_AUDITED !== 'true') {
     const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const { data: recentRows, error: capError } = await admin.from('tiktok_posts').select('user_id').gte('created_at', cutoff).limit(5000);
+    const { data: recentRowsRaw, error: capError } = await admin.from('tiktok_posts').select('user_id').gte('created_at', cutoff).limit(5000);
     if (capError) return NextResponse.json({ error: 'Не удалось проверить тестовый лимит TikTok.' }, { status: 500 });
-    const distinctUsers = new Set((recentRows ?? []).map((row) => row.user_id));
+    // The tiktok_posts migration can be ahead of generated Supabase Database types.
+    const recentRows = (recentRowsRaw ?? []) as unknown as Array<{ user_id: string }>;
+    const distinctUsers = new Set(recentRows.map((row) => row.user_id));
     if (!distinctUsers.has(user.id) && distinctUsers.size >= 5) {
       return NextResponse.json({ error: 'В тестовом режиме TikTok разрешено не более пяти разных аккаунтов-публикаторов за 24 часа.' }, { status: 429 });
     }
