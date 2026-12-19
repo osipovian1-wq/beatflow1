@@ -23,15 +23,18 @@
 
 ## TikTok Direct Post API
 
-- Users connect their TikTok account from Settings through TikTok Login Kit.
-- The release page provides preview, caption, creator-supported privacy options, interaction toggles, commercial-content disclosure, and explicit music-rights confirmation.
-- A post is sent only after the user presses the confirmation button.
-- TikTok access and refresh tokens are encrypted server-side using `TOKEN_ENCRYPTION_KEY`.
-- Create a TikTok Developer app, add the Content Posting API product, enable Login Kit and the `video.publish` scope, and register the exact redirect URI `https://YOUR-DOMAIN/api/tiktok/callback`.
+- Users connect TikTok from Settings through Login Kit. Register the exact callback URI `https://YOUR-DOMAIN/api/tiktok/callback`.
+- Add the Content Posting API product, enable Direct Post and request `user.info.basic` plus `video.publish`.
 - Add Render secrets `TIKTOK_CLIENT_KEY` and `TIKTOK_CLIENT_SECRET`.
-- Until TikTok approves the Content Posting API audit, BeatFlow enforces `SELF_ONLY`. TikTok also requires the test creator account to be private. Keep `TIKTOK_CONTENT_POSTING_AUDITED=false` until approval.
-- After approval, set `TIKTOK_CONTENT_POSTING_AUDITED=true` in Render to expose the privacy options returned by TikTok.
-- TikTok may reject publishing for apps or creators that have not been approved for the required scopes and posting flow.
+- The release page shows the current creator, preview, editable caption, privacy dropdown (no default), interaction controls (off by default), commercial-content disclosure and TikTok's Music Usage Confirmation before the user confirms publishing.
+- Publishing starts only after the user confirms in the preview dialog.
+- Tokens are encrypted server-side using `TOKEN_ENCRYPTION_KEY`.
+- Because BeatFlow already stores video files server-side, it uses TikTok's required `PULL_FROM_URL` method. TikTok requires the media URL domain or URL prefix to be verified in the TikTok Developer Portal.
+- Proposed URL prefix for the current Render service: `https://beatflow-ee61.onrender.com/api/tiktok/media/`. Add it under Manage URL properties. Copy the exact verification filename and file contents TikTok provides into Render variables `TIKTOK_URL_VERIFICATION_FILENAME` and `TIKTOK_URL_VERIFICATION_CONTENT`, then deploy and complete verification. If TikTok does not accept the Render subdomain, attach a custom domain and verify that prefix instead.
+- The media endpoint issues short-lived HMAC-signed URLs and streams private Supabase objects without downloading the whole MP4 into Render memory.
+- Until TikTok approves the Content Posting API audit, direct posts are restricted to `SELF_ONLY`, the creator's TikTok account must be private, and unaudited apps are limited to five users posting in a 24-hour window. Keep `TIKTOK_CONTENT_POSTING_AUDITED=false`.
+- Only after TikTok approves the audit, set `TIKTOK_CONTENT_POSTING_AUDITED=true` in Render to expose the creator's supported privacy options.
+- TikTok can impose additional creator/posting caps and can reject posts if the account is not allowed to publish.
 
 ## TuneToTube: честно
 
