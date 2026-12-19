@@ -54,6 +54,7 @@ export async function runTikTokPostJob(postId: string, userId: string) {
       if (creator.can_post === false) {
         throw new Error('TikTok временно не разрешает этому аккаунту публиковать видео. Попробуйте позже.');
       }
+      if (creator.can_post === false) throw new Error('TikTok сейчас не разрешает публикацию для этого аккаунта.');
       if (!creator.privacy_level_options.includes(post.privacy_level)) {
         throw new Error('Выбранная приватность больше недоступна для этого TikTok-аккаунта. Обновите настройки публикации.');
       }
@@ -74,6 +75,7 @@ export async function runTikTokPostJob(postId: string, userId: string) {
       // TikTok fetches this one-hour, HMAC-protected URL directly. The app streams
       // the private Supabase object without a redirect or loading the whole MP4 into RAM.
       const videoUrl = createTikTokMediaUrl(post.id);
+      if (!post.music_rights_confirmed) throw new Error('Не подтверждены права на музыку и материалы.');
       const initialized = await initializeTikTokVideoPost({
         userId,
         caption: post.caption,
