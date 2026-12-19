@@ -93,6 +93,7 @@ export default function LoginPage() {
         <Link href="/about" className="hover:text-white">О BeatFlow</Link>
         <Link href="/terms" className="hover:text-white">Условия использования</Link>
         <Link href="/privacy" className="hover:text-white">Политика конфиденциальности</Link>
+        <Link href="/data-deletion" className="hover:text-white">Удаление данных</Link>
       </footer>
     </div>
   );

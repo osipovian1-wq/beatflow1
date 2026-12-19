@@ -97,6 +97,11 @@ export default function PrivacyPage() {
           из BeatFlow не удаляет уже опубликованные видео с внешней площадки.
         </p>
 
+        <p className="leading-7 text-zinc-300">
+          Подробная инструкция по отключению интеграций и запросу удаления аккаунта опубликована
+          на отдельной странице <a className="text-violet-300 underline" href="/data-deletion">Удаление данных</a>.
+        </p>
+
         <h2 className="mt-8 text-xl font-semibold text-white">8. Защита данных</h2>
         <p className="leading-7 text-zinc-300">
           Доступ к пользовательским материалам ограничивается аккаунтом владельца и серверными

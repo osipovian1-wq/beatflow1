@@ -105,6 +105,7 @@ export function Shell({ email, children }: { email: string; children: React.Reac
               <Link href="/about" className="hover:text-white">О сервисе</Link>
               <Link href="/terms" className="hover:text-white">Условия использования</Link>
               <Link href="/privacy" className="hover:text-white">Конфиденциальность</Link>
+              <Link href="/data-deletion" className="hover:text-white">Удаление данных</Link>
             </nav>
           </footer>
         </div>

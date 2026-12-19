@@ -27,8 +27,9 @@
 - Публичная страница продукта: `/about`.
 - Условия использования: `/terms`.
 - Политика конфиденциальности: `/privacy`.
+- Инструкция по удалению данных и отключению TikTok: `/data-deletion`.
 - Перед отправкой приложения на аудит укажите реальные `BEATFLOW_OPERATOR_NAME` и `BEATFLOW_SUPPORT_EMAIL` в Render. Не отправляйте приложение на аудит с незаполненными контактными данными.
-- В TikTok Developer Portal укажите URL сайта `https://YOUR-DOMAIN/about`, Terms URL `https://YOUR-DOMAIN/terms` и Privacy URL `https://YOUR-DOMAIN/privacy`. Для приложений, созданных после 9 сентября 2024 года, эти URL требуют проверки.
+- В TikTok Developer Portal укажите URL сайта `https://YOUR-DOMAIN/about`, Terms URL `https://YOUR-DOMAIN/terms` и Privacy URL `https://YOUR-DOMAIN/privacy` и Data Deletion URL `https://YOUR-DOMAIN/data-deletion`. Для приложений, созданных после 9 сентября 2024 года, эти URL требуют проверки.
 - Для аудита подготовьте демонстрационное видео полного сценария: вход, подключение TikTok, создание ролика, предпросмотр, выбор подписи и приватности, явное подтверждение и отображение статуса публикации.
 
 ## TikTok Direct Post API
