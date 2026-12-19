@@ -12,7 +12,19 @@ import { getSiteUrl } from '@/lib/site-url';
 
 const API = 'https://open.tiktokapis.com';
 const TOKEN_URL = API + '/v2/oauth/token/';
+const AUTH_URL = 'https://www.tiktok.com/v2/auth/authorize/';
 export const TIKTOK_SCOPES = ['user.info.basic', 'video.publish'] as const;
+
+export function buildTikTokAuthUrl(state: string) {
+  const { clientKey } = credentials();
+  const url = new URL(AUTH_URL);
+  url.searchParams.set('client_key', clientKey);
+  url.searchParams.set('response_type', 'code');
+  url.searchParams.set('scope', TIKTOK_SCOPES.join(','));
+  url.searchParams.set('redirect_uri', tiktokRedirectUri());
+  url.searchParams.set('state', state);
+  return url.toString();
+}
 
 type TikTokAccountRow = {
   user_id: string;
@@ -129,7 +141,7 @@ export async function exchangeTikTokCode(userId: string, code: string) {
     redirect_uri: tiktokRedirectUri(),
   });
   const token = await tokenRequest(form);
-  const scopes = token.scope.split(',').map((item) => item.trim()).filter(Boolean);
+  const scopes = token.scope.split(/[ ,]+/).map((item) => item.trim()).filter(Boolean);
   if (!scopes.includes('video.publish')) {
     throw new Error('TikTok не выдал разрешение video.publish. Проверьте доступные разрешения приложения и повторите подключение.');
   }
@@ -333,4 +345,9 @@ export async function downloadTikTokRender(storagePath: string) {
 
 export async function getTikTokPostStatusById(userId: string, publishId: string) {
   return fetchTikTokPostStatus(userId, publishId);
+}
+
+export async function deleteTikTokAccountLocally(userId: string) {
+  const { error } = await supabaseAdmin().from('tiktok_accounts').delete().eq('user_id', userId);
+  if (error) throw new Error(error.message);
 }
