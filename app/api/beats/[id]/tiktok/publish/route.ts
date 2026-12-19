@@ -24,6 +24,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (body?.confirmed !== true) {
     return NextResponse.json({ error: 'Перед публикацией требуется явное подтверждение.' }, { status: 400 });
   }
+  if (body.musicRightsConfirmed !== true) {
+    return NextResponse.json({ error: 'Подтвердите, что у вас есть права на музыку и все материалы видео.' }, { status: 400 });
+  }
   const caption = typeof body.caption === 'string' ? body.caption.trim() : '';
   if (!caption || caption.length > 2200) {
     return NextResponse.json({ error: 'Описание должно содержать от 1 до 2200 символов.' }, { status: 400 });
