@@ -5,13 +5,13 @@ import { useRouter } from 'next/navigation';
 import { Download, Film, Loader2, RefreshCw, Settings2 } from 'lucide-react';
 import { Alert, Modal, TtBadge } from '@/components/ui';
 import { TikTokSettingsForm } from '@/components/TikTokSettingsForm';
-import { normalizeSettings } from '@/lib/tiktok-settings';
+import { normalizeSettings, type TikTokSettings } from '@/lib/tiktok-settings';
 import { TT_BUSY, type Beat } from '@/lib/types';
 import { formatDate } from '@/lib/format';
 
 export function TikTokPanel({ beat, videoUrl }: { beat: Beat; videoUrl: string | null }) {
   const router = useRouter();
-  const [settings, setSettings] = useState(() => {
+  const [settings, setSettings] = useState<TikTokSettings>(() => {
     const saved = normalizeSettings(beat.tt_settings);
     return { ...saved, overlayText: saved.overlayText ?? beat.title };
   });
