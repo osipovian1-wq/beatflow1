@@ -10,7 +10,10 @@ export async function GET() {
   if (!user) return NextResponse.json({ error: 'Требуется вход' }, { status: 401 });
   try {
     const creator = await getTikTokCreatorInfo(user.id);
-    return NextResponse.json(creator, { headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({
+      ...creator,
+      audited: process.env.TIKTOK_CONTENT_POSTING_AUDITED === 'true',
+    }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     return NextResponse.json({ error: (error as Error).message }, { status: 400 });
   }
