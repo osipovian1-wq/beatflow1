@@ -42,6 +42,7 @@ export interface Beat {
   tt_error: string | null;
   tt_version: number;
   tt_created_at: string | null;
+  tt_duration_sec?: number | null;
   created_at: string;
   updated_at: string;
 }
