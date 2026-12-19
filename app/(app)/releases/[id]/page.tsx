@@ -4,9 +4,11 @@ import { ArrowLeft, Clock, Download } from 'lucide-react';
 import { supabaseServer, currentUser } from '@/lib/supabase/server';
 import { signMany } from '@/lib/signed';
 import { getAccountInfo } from '@/lib/youtube';
+import { getTikTokAccountInfo, getLatestTikTokPost } from '@/lib/tiktok';
 import { BeatsWatcher } from '@/components/BeatsWatcher';
 import { ReleaseEditor } from '@/components/ReleaseEditor';
 import { TikTokPanel } from '@/components/TikTokPanel';
+import { TikTokPublisher } from '@/components/TikTokPublisher';
 import { YouTubePanel } from '@/components/YouTubePanel';
 import { Alert } from '@/components/ui';
 import { formatBytes, formatDate, formatDuration } from '@/lib/format';
@@ -22,12 +24,14 @@ export default async function ReleasePage({ params, searchParams }: { params: Pr
   if (!data) notFound();
   const beat = data as unknown as Beat;
 
-  const [{ data: hist }, covers, audios, videos, account] = await Promise.all([
+  const [{ data: hist }, covers, audios, videos, account, tiktokAccount, latestTikTokPost] = await Promise.all([
     sb.from('history').select('*').eq('beat_id', id).order('created_at', { ascending: false }),
     signMany('covers', [beat.cover_path]),
     signMany('audio', [beat.audio_path]),
     signMany('videos', [beat.tt_video_path]),
     getAccountInfo(user.id),
+    getTikTokAccountInfo(user.id),
+    getLatestTikTokPost(user.id, id),
   ]);
   const history = (hist ?? []) as unknown as HistoryItem[];
   const busy = YT_BUSY.includes(beat.yt_status) || TT_BUSY.includes(beat.tt_status);
@@ -69,6 +73,16 @@ export default async function ReleasePage({ params, searchParams }: { params: Pr
       <div className="grid gap-6 lg:grid-cols-2">
         <YouTubePanel beat={beat} connected={!!account} channelTitle={account?.channel_title ?? null} />
         <TikTokPanel beat={beat} videoUrl={videos[beat.tt_video_path ?? ''] ?? null} />
+      </div>
+      <div className="mt-6">
+        <TikTokPublisher
+          beatId={beat.id}
+          beatTitle={beat.title}
+          beatDescription={beat.description}
+          videoUrl={videos[beat.tt_video_path ?? ''] ?? null}
+          connected={!!tiktokAccount}
+          initialPost={latestTikTokPost}
+        />
       </div>
 
       <section className="mt-8">
