@@ -16,6 +16,8 @@ type CreatorInfo = {
   duet_disabled: boolean;
   stitch_disabled: boolean;
   max_video_post_duration_sec: number;
+  can_post?: boolean;
+  audited?: boolean;
 };
 
 type TikTokPost = {
@@ -70,9 +72,9 @@ export function TikTokPublisher({
   const [creatorError, setCreatorError] = useState('');
   const [caption, setCaption] = useState(beatTitle + (beatDescription ? '\n' + beatDescription : ''));
   const [privacy, setPrivacy] = useState('');
-  const [allowComments, setAllowComments] = useState(true);
-  const [allowDuet, setAllowDuet] = useState(true);
-  const [allowStitch, setAllowStitch] = useState(true);
+  const [allowComments, setAllowComments] = useState(false);
+  const [allowDuet, setAllowDuet] = useState(false);
+  const [allowStitch, setAllowStitch] = useState(false);
   const [brandContent, setBrandContent] = useState(false);
   const [brandOrganic, setBrandOrganic] = useState(false);
   const [rightsConfirmed, setRightsConfirmed] = useState(false);
@@ -109,15 +111,16 @@ export function TikTokPublisher({
         if (cancelled) return;
         const info = data as CreatorInfo;
         setCreator(info);
-        setPrivacy((old) => old && info.privacy_level_options.includes(old)
-          ? old
-          : info.privacy_level_options.includes('PUBLIC_TO_EVERYONE')
-            ? 'PUBLIC_TO_EVERYONE'
-            : info.privacy_level_options[0] || '');
-        setAllowComments(!info.comment_disabled);
-        setAllowDuet(!info.duet_disabled);
-        setAllowStitch(!info.stitch_disabled);
-        setCreatorError('');
+        const allowed = info.audited
+          ? info.privacy_level_options
+          : info.privacy_level_options.filter((value) => value === 'SELF_ONLY');
+        setPrivacy((old) => old && allowed.includes(old) ? old : '');
+        setAllowComments(false);
+        setAllowDuet(false);
+        setAllowStitch(false);
+        setCreatorError(!info.audited && !info.privacy_level_options.includes('SELF_ONLY')
+          ? 'Для тестовой публикации TikTok аккаунт должен быть закрытым. Включите приватный аккаунт в настройках TikTok.'
+          : '');
       })
       .catch((e) => {
         if (!cancelled) setCreatorError((e as Error).message);
@@ -234,7 +237,7 @@ export function TikTokPublisher({
               disabled={busy}
               className="w-full rounded-xl border border-line bg-surface2 px-3 py-2.5 text-sm text-white outline-none focus:border-accent"
             >
-              {creator.privacy_level_options.map((option) => (
+              {(creator.audited ? creator.privacy_level_options : creator.privacy_level_options.filter((option) => option === 'SELF_ONLY')).map((option) => (
                 <option key={option} value={option}>{privacyLabel(option)}</option>
               ))}
             </select>
@@ -301,7 +304,7 @@ export function TikTokPublisher({
       </div>
 
       <p className="text-xs leading-5 text-zinc-500">
-        Для непроверенного приложения TikTok может разрешать только приватную публикацию. Доступные варианты приватности и функции зависят от настроек самого аккаунта.
+        {creator?.audited ? 'Доступные варианты зависят от настроек TikTok-аккаунта.' : 'Пока приложение BeatFlow не прошло аудит TikTok, разрешена только публикация «Только я». Для теста сам TikTok-аккаунт должен быть закрытым.'}
       </p>
 
       <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} title="Подтвердить публикацию?">
