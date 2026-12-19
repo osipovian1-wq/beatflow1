@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
   LayoutDashboard, Upload, Disc3, SlidersHorizontal, History, Settings,
-  LogOut, AudioWaveform, Snowflake, Trash2,
+  LogOut, AudioWaveform, Snowflake, Activity,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useSnow } from '@/components/BackgroundFX';
@@ -17,7 +17,7 @@ const NAV = [
   { href: '/releases', label: 'Мои релизы', mobileLabel: 'Релизы', icon: Disc3 },
   { href: '/presets', label: 'Пресеты', mobileLabel: 'Пресеты', icon: SlidersHorizontal },
   { href: '/history', label: 'История', mobileLabel: 'История', icon: History },
-  { href: '/storage', label: 'Автоочистка', mobileLabel: 'Очистка', icon: Trash2 },
+  { href: '/storage', label: 'Ресурсы', mobileLabel: 'Ресурсы', icon: Activity },
   { href: '/settings', label: 'Настройки', mobileLabel: 'Настройки', icon: Settings },
 ];
 
