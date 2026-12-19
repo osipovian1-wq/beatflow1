@@ -18,7 +18,13 @@ export type HistoryEvent =
   | 'tiktok_auto_cleaned'
   | 'beat_audio_auto_cleaned'
   | 'youtube_connected'
-  | 'youtube_disconnected';
+  | 'youtube_disconnected'
+  | 'tiktok_connected'
+  | 'tiktok_disconnected'
+  | 'tiktok_publish_started'
+  | 'tiktok_publish_processing'
+  | 'tiktok_published'
+  | 'tiktok_publish_error';
 
 export async function logEvent(
   userId: string,
