@@ -26,6 +26,7 @@ type PostRow = {
   brand_organic_toggle: boolean;
   video_path: string;
   tt_version: number;
+  video_duration_sec: number | null;
 };
 
 export async function runTikTokPostJob(postId: string, userId: string) {
