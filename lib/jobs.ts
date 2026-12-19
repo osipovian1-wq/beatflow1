@@ -136,7 +136,7 @@ export async function runTikTokJob(beatId: string, userId: string) {
     if (!p.hasAudio || p.duration <= 0) throw new Error('В загруженном файле не найдена аудиодорожка.');
 
     const textFile = join(dir, 'title.txt');
-    await writeFile(textFile, wrapTitle(beat.title), 'utf8');
+    await writeFile(textFile, wrapTitle(settings.overlayText === undefined ? beat.title : settings.overlayText), 'utf8');
     const font = findFont();
     if (settings.showText && !font) {
       throw new Error('На сервере не найден шрифт для текста. Установите fonts-dejavu-core или задайте FONT_PATH.');

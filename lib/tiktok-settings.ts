@@ -10,6 +10,8 @@ export type TikTokFitMode = 'stretch' | 'blur';
 
 export interface TikTokSettings {
   showText: boolean;
+  /** Optional editable text baked into the rendered video. Undefined keeps the release title for legacy/default renders. */
+  overlayText?: string;
   textPosition: TextPosition;
   textAnimation: TextAnimation;
   effect: VideoEffect;
@@ -34,6 +36,7 @@ export function normalizeSettings(raw: unknown): TikTokSettings {
     typeof v === 'string' && (allowed as readonly string[]).includes(v) ? (v as T) : d;
   return {
     showText: typeof r.showText === 'boolean' ? r.showText : DEFAULT_TIKTOK_SETTINGS.showText,
+    overlayText: typeof r.overlayText === 'string' ? r.overlayText.slice(0, 80) : undefined,
     textPosition: pick(r.textPosition, ['top', 'center', 'bottom'] as const, DEFAULT_TIKTOK_SETTINGS.textPosition),
     textAnimation: pick(r.textAnimation, ['none', 'fade', 'slide_up'] as const, DEFAULT_TIKTOK_SETTINGS.textAnimation),
     effect: pick(r.effect, ['none', 'zoom_in', 'zoom_out', 'pan'] as const, DEFAULT_TIKTOK_SETTINGS.effect),

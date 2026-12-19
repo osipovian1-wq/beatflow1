@@ -213,6 +213,7 @@ export function TikTokPublisher({
             {creator?.creator_username && <div className="mt-0.5 text-xs text-zinc-500">@{creator.creator_username}</div>}
             <div className="mt-2 text-xs text-zinc-400">Видео: {beatTitle}</div>
             <p className="mt-1">Проверьте готовый ролик перед отправкой. Публикация начнётся только после отдельного подтверждения.</p>
+            <p className="mt-2 text-xs text-zinc-500">Текст, встроенный в видео, можно изменить в настройках блока TikTok и пересоздать ролик. Подпись и хештеги редактируются ниже.</p>
             {creator && <p className="mt-2 text-xs">Лимит аккаунта: до {creator.max_video_post_duration_sec} сек.</p>}
           </div>
         </div>

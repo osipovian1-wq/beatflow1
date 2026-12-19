@@ -23,10 +23,22 @@ export function TikTokSettingsForm({ value, onChange, audioDuration }: { value: 
     <div className="space-y-4">
       <label className="flex items-center gap-2.5 text-sm text-zinc-200">
         <input type="checkbox" className="h-4 w-4 accent-violet-500" checked={value.showText} onChange={(e) => set('showText', e.target.checked)} />
-        Показывать название бита поверх обложки
+        Показывать текст поверх обложки
       </label>
       {value.showText && (
         <>
+          <label className="block">
+            <span className="label">Текст на видео (можно изменить)</span>
+            <input
+              className="input"
+              type="text"
+              maxLength={80}
+              value={value.overlayText ?? ''}
+              onChange={(e) => set('overlayText', e.target.value)}
+              placeholder="Название бита или свой текст"
+            />
+            <span className="mt-1 block text-xs text-zinc-500">Этот текст будет встроен в ролик. Проверьте предпросмотр перед отправкой в TikTok.</span>
+          </label>
           <div><div className="label">Положение текста</div>
             <Seg value={value.textPosition} onChange={(v) => set('textPosition', v)} options={[['top', 'Сверху'], ['center', 'По центру'], ['bottom', 'Снизу']]} /></div>
           <div><div className="label">Анимация появления</div>

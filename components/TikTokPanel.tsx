@@ -11,7 +11,10 @@ import { formatDate } from '@/lib/format';
 
 export function TikTokPanel({ beat, videoUrl }: { beat: Beat; videoUrl: string | null }) {
   const router = useRouter();
-  const [settings, setSettings] = useState(normalizeSettings(beat.tt_settings));
+  const [settings, setSettings] = useState(() => {
+    const saved = normalizeSettings(beat.tt_settings);
+    return { ...saved, overlayText: saved.overlayText ?? beat.title };
+  });
   const [open, setOpen] = useState(false);
   const [confirmRender, setConfirmRender] = useState(false);
   const [busy, setBusy] = useState(false);
