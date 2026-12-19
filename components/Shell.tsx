@@ -99,6 +99,14 @@ export function Shell({ email, children }: { email: string; children: React.Reac
             </div>
           </header>
           {children}
+          <footer className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-line/70 pt-5 text-xs text-zinc-500">
+            <span>© 2026 BeatFlow</span>
+            <nav aria-label="Юридическая информация" className="flex flex-wrap gap-4">
+              <Link href="/about" className="hover:text-white">О сервисе</Link>
+              <Link href="/terms" className="hover:text-white">Условия использования</Link>
+              <Link href="/privacy" className="hover:text-white">Конфиденциальность</Link>
+            </nav>
+          </footer>
         </div>
       </main>
 

@@ -20,6 +20,18 @@
 7. В Supabase → Authentication → URL Configuration добавьте публичный адрес Render в **Site URL** и Redirect URLs. Для локального теста можно оставить `http://localhost:3000` дополнительным redirect URL.
 8. В Supabase → Authentication → Providers включите Email. Для первого теста можно отключить подтверждение email.
 
+## TikTok Direct Post (необязательно)
+
+1. Создайте приложение в TikTok for Developers, добавьте Login Kit и Content Posting API, включите Direct Post и запросите scopes `user.info.basic` и `video.publish`.
+2. В настройках Login Kit добавьте точный Redirect URI: `https://ВАШ-ДОМЕН/api/tiktok/callback`.
+3. Добавьте в Render `TIKTOK_CLIENT_KEY` и `TIKTOK_CLIENT_SECRET`. Не добавляйте секреты в GitHub или клиентский код.
+4. В Render оставьте `TIKTOK_CONTENT_POSTING_AUDITED=false`, пока TikTok не подтвердит аудит.
+5. В TikTok Developer Portal откройте Manage URL properties и подтвердите URL prefix `https://ВАШ-ДОМЕН/api/tiktok/media/`. Скопируйте точные имя и содержимое verification-файла в Render как `TIKTOK_URL_VERIFICATION_FILENAME` и `TIKTOK_URL_VERIFICATION_CONTENT`.
+6. Укажите публичные страницы сайта: `/about`, `/terms` и `/privacy`. В Render задайте реальные `BEATFLOW_OPERATOR_NAME` и `BEATFLOW_SUPPORT_EMAIL`. Подтвердите URL properties для сайта, Terms и Privacy, если это требуется настройками вашего приложения.
+7. Для аудита запишите короткое демо полного пользовательского сценария: авторизация TikTok, предпросмотр готового видео, редактирование подписи, выбор доступной приватности, явное подтверждение и проверка статуса.
+
+До прохождения аудита TikTok ограничивает Direct Post приватным режимом `SELF_ONLY`. Нельзя включать публичную публикацию вручную до официального одобрения аудита. Приложение должно быть реальным инструментом для независимых авторов и их оригинального контента, а не только приватным загрузчиком для аккаунтов владельца или его команды. Не добавляйте в ролики логотипы, водяные знаки или рекламные вставки BeatFlow.
+
 ## YouTube OAuth (необязательно)
 
 Чтобы включить автоматическую публикацию на YouTube, создайте OAuth client типа Web application в Google Cloud, включите YouTube Data API v3 и добавьте redirect URI:

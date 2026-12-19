@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { AudioWaveform, Loader2 } from 'lucide-react';
@@ -52,7 +53,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-dvh place-items-center px-4">
+    <div className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="card w-full max-w-sm p-6 sm:p-8">
         <div className="mb-6 flex items-center gap-3">
           <span className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-accent to-indigo-500 shadow-glow">
@@ -88,6 +89,11 @@ export default function LoginPage() {
           {mode === 'in' ? 'Нет аккаунта? Зарегистрироваться' : 'Уже есть аккаунт? Войти'}
         </button>
       </motion.div>
+      <footer className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs text-zinc-500">
+        <Link href="/about" className="hover:text-white">О BeatFlow</Link>
+        <Link href="/terms" className="hover:text-white">Условия использования</Link>
+        <Link href="/privacy" className="hover:text-white">Политика конфиденциальности</Link>
+      </footer>
     </div>
   );
 }

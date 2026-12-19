@@ -22,11 +22,20 @@
 
 Статусы нигде не имитируются: всё, что видит пользователь, записано сервером в БД по факту выполнения шага.
 
+## Публичные страницы и аудит TikTok
+
+- Публичная страница продукта: `/about`.
+- Условия использования: `/terms`.
+- Политика конфиденциальности: `/privacy`.
+- Перед отправкой приложения на аудит укажите реальные `BEATFLOW_OPERATOR_NAME` и `BEATFLOW_SUPPORT_EMAIL` в Render. Не отправляйте приложение на аудит с незаполненными контактными данными.
+- В TikTok Developer Portal укажите URL сайта `https://YOUR-DOMAIN/about`, Terms URL `https://YOUR-DOMAIN/terms` и Privacy URL `https://YOUR-DOMAIN/privacy`. Для приложений, созданных после 9 сентября 2024 года, эти URL требуют проверки.
+- Для аудита подготовьте демонстрационное видео полного сценария: вход, подключение TikTok, создание ролика, предпросмотр, выбор подписи и приватности, явное подтверждение и отображение статуса публикации.
+
 ## TikTok Direct Post API
 
 - Users connect TikTok from Settings through Login Kit. Register the exact callback URI `https://YOUR-DOMAIN/api/tiktok/callback`.
 - Add the Content Posting API product, enable Direct Post and request `user.info.basic` plus `video.publish`.
-- Add Render secrets `TIKTOK_CLIENT_KEY` and `TIKTOK_CLIENT_SECRET`.
+- Add Render secrets `TIKTOK_CLIENT_KEY` and `TIKTOK_CLIENT_SECRET`. Keep `TIKTOK_CONTENT_POSTING_AUDITED=false` until TikTok confirms the audit. Set `BEATFLOW_OPERATOR_NAME` and `BEATFLOW_SUPPORT_EMAIL` to real public operator/contact details.
 - The release page shows the current creator, preview, editable caption, privacy dropdown (no default), interaction controls (off by default), commercial-content disclosure and TikTok's Music Usage Confirmation before the user confirms publishing.
 - Publishing starts only after the user confirms in the preview dialog.
 - Tokens are encrypted server-side using `TOKEN_ENCRYPTION_KEY`.
