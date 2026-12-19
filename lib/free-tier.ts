@@ -148,6 +148,11 @@ async function cleanup(reason: string) {
     const oldVideos = (oldVideoRows ?? []) as unknown as OldTikTokVideo[];
     let removedVideos = 0;
     for (const beat of oldVideos) {
+      const activePost = await admin.from('tiktok_posts').select('id')
+        .eq('user_id', beat.user_id).eq('beat_id', beat.id)
+        .in('status', ['queued', 'uploading', 'processing']).limit(1);
+      if (activePost.error) throw new Error(activePost.error.message);
+      if (activePost.data?.length) continue;
       const path = beat.tt_video_path;
       if (!path) continue;
 
@@ -281,6 +286,12 @@ export async function cleanupAfterDistribution(beatId: string, userId: string, r
       tt_created_at: string | null; yt_status: string;
     };
     if (beat.yt_status !== 'published') return;
+
+    const activeTikTokPost = await admin.from('tiktok_posts').select('id')
+      .eq('user_id', userId).eq('beat_id', beatId)
+      .in('status', ['queued', 'uploading', 'processing']).limit(1);
+    if (activeTikTokPost.error) throw new Error(activeTikTokPost.error.message);
+    if (activeTikTokPost.data?.length) return;
 
     const { data: downloads, error: downloadError } = await admin.from('history')
       .select('id')
